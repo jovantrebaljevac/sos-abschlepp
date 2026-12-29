@@ -10,6 +10,19 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Ungültige Anfrage." }, { status: 400 });
   }
 
+  if (!process.env.CENTRAL_API_URL && isCloudRelayReady()) {
+    try {
+      const res = await handleCloudAuth(body);
+      return NextResponse.json(res.data, { status: res.status });
+    } catch (err) {
+      console.error("Cloud auth error:", err);
+      return NextResponse.json(
+        { error: "Cloud-Authentifizierung fehlgeschlagen." },
+        { status: 500 }
+      );
+    }
+  }
+
   try {
     const routeMap: Record<string, string> = {
       register: "/public/register",
@@ -29,18 +42,6 @@ export async function POST(req: Request) {
     const data = await res.json();
     return NextResponse.json(data, { status: res.status });
   } catch {
-    if (!process.env.CENTRAL_API_URL && isCloudRelayReady()) {
-      try {
-        const res = await handleCloudAuth(body);
-        return NextResponse.json(res.data, { status: res.status });
-      } catch (err) {
-        console.error("Cloud auth error:", err);
-        return NextResponse.json(
-          { error: "Cloud-Authentifizierung fehlgeschlagen." },
-          { status: 500 }
-        );
-      }
-    }
     return NextResponse.json(
       { error: "Verbindung zum Server fehlgeschlagen." },
       { status: 503 }

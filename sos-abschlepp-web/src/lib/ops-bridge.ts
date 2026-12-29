@@ -1,5 +1,12 @@
-export function getCentralApiUrl(): string {
-  return process.env.CENTRAL_API_URL || "http://localhost:4000";
+export function getCentralApiUrl(): string | null {
+  if (process.env.CENTRAL_API_URL) {
+    return process.env.CENTRAL_API_URL;
+  }
+  // Only fall back to localhost Express API during local MacBook development
+  if (process.env.NODE_ENV === "development" && !process.env.NETLIFY) {
+    return "http://localhost:4000";
+  }
+  return null;
 }
 
 export function getPublicServiceKey(): string {
@@ -12,7 +19,11 @@ export async function callCentralPublicApi(
   path: string,
   init?: RequestInit
 ): Promise<Response> {
-  const url = `${getCentralApiUrl()}${path}`;
+  const baseUrl = getCentralApiUrl();
+  if (!baseUrl) {
+    throw new Error("CENTRAL_API_UNCONFIGURED");
+  }
+  const url = `${baseUrl}${path}`;
   const headers = new Headers(init?.headers);
   headers.set("x-public-key", getPublicServiceKey());
   if (init?.body && !headers.has("Content-Type")) {
@@ -22,5 +33,6 @@ export async function callCentralPublicApi(
     ...init,
     headers,
     cache: "no-store",
+    signal: AbortSignal.timeout(3000),
   });
 }

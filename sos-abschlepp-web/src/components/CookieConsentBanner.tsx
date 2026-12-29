@@ -70,7 +70,7 @@ export function CookieConsentBanner() {
     <div
       role="dialog"
       aria-label={t("Cookie-Einstellungen", "Cookie Settings")}
-      className="fixed inset-x-0 bottom-0 z-50 border-t border-slate-700 bg-slate-950/95 p-4 shadow-2xl backdrop-blur-md sm:p-6"
+      className="fixed inset-x-0 bottom-0 z-50 max-h-[85vh] overflow-y-auto border-t border-slate-700 bg-slate-950/95 p-4 shadow-2xl backdrop-blur-md sm:p-6"
     >
       <div className="mx-auto max-w-5xl space-y-4">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">

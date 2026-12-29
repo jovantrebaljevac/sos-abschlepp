@@ -598,7 +598,7 @@ export default function MelderWizardPage() {
             </p>
           </div>
 
-          <div className="rounded-2xl border border-slate-800 bg-slate-950 p-4 text-left text-[11px] font-mono text-slate-300 space-y-1">
+          <div className="rounded-2xl border border-slate-800 bg-slate-950 p-4 text-left text-[11px] font-mono text-slate-300 space-y-1 break-words">
             <div className="font-bold text-amber-400">
               SignatureAuditLog ({completedReport.auditLog.contractVersion})
             </div>
@@ -649,7 +649,7 @@ export default function MelderWizardPage() {
     <div className="mx-auto max-w-lg px-4 py-8 sm:px-6">
       {/* Progress bar */}
       <div className="mb-6">
-        <div className="flex items-center justify-between text-xs font-bold text-slate-400">
+        <div className="grid grid-cols-3 gap-2 text-center text-[11px] font-bold leading-tight text-slate-400 sm:text-xs">
           <span className={step >= 1 ? "text-amber-400" : ""}>
             1. {t("2 Pflichtfotos & GPS", "2 Photos & GPS")}
           </span>
@@ -677,7 +677,7 @@ export default function MelderWizardPage() {
 
       {/* STEP 1 */}
       {step === 1 && (
-        <div className="rounded-3xl border border-slate-800 bg-slate-900/70 p-6 space-y-5">
+        <div className="rounded-3xl border border-slate-800 bg-slate-900/70 p-4 sm:p-6 space-y-5">
           <div>
             <h1 className="text-2xl font-extrabold text-white">
               {t("1. Fotos & GPS-Beweissicherung", "1. Photos & GPS Verification")}
@@ -906,7 +906,7 @@ export default function MelderWizardPage() {
 
       {/* STEP 2 */}
       {step === 2 && (
-        <div className="rounded-3xl border border-slate-800 bg-slate-900/70 p-6 space-y-5">
+        <div className="rounded-3xl border border-slate-800 bg-slate-900/70 p-4 sm:p-6 space-y-5">
           <div>
             <h1 className="text-2xl font-extrabold text-white">
               {t("2. Fahrzeug, Adresse & Besitzrecht", "2. Vehicle, Address & Possession Rights")}
@@ -921,14 +921,14 @@ export default function MelderWizardPage() {
               {t("Kennzeichen des Falschparkers *", "Vehicle License Plate *")}
             </label>
             <div className="mt-1.5 flex overflow-hidden rounded-xl border-2 border-slate-700 bg-white">
-              <div className="flex w-10 items-center justify-center bg-blue-700 text-xs font-extrabold text-white">
+              <div className="flex w-10 shrink-0 items-center justify-center bg-blue-700 text-xs font-extrabold text-white">
                 D
               </div>
               <input
                 value={licensePlate}
                 onChange={(e) => setLicensePlate(e.target.value.toUpperCase())}
                 placeholder="B-XY 1234"
-                className="flex-1 bg-white px-4 py-3 font-mono text-xl font-extrabold uppercase tracking-wider text-slate-950 outline-none"
+                className="min-w-0 flex-1 bg-white px-3 py-3 font-mono text-lg font-extrabold uppercase tracking-wider text-slate-950 outline-none sm:px-4 sm:text-xl"
               />
             </div>
           </div>
@@ -997,14 +997,14 @@ export default function MelderWizardPage() {
             <label className="block text-xs font-semibold text-slate-300 mb-2">
               {t("Ihr Status / Besitzrecht *", "Your Authorization Role *")}
             </label>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               {(["eigentuemer", "mieter", "hausverwaltung"] as ReporterRole[]).map(
                 (r) => (
                   <button
                     key={r}
                     type="button"
                     onClick={() => setReporterRole(r)}
-                    className={`rounded-xl border px-2 py-2.5 text-xs font-bold transition ${
+                    className={`rounded-xl border px-3 py-2.5 text-xs font-bold transition ${
                       reporterRole === r
                         ? "border-amber-500 bg-amber-500 text-slate-950"
                         : "border-slate-700 bg-slate-950 text-slate-300 hover:border-slate-500"
@@ -1190,7 +1190,7 @@ export default function MelderWizardPage() {
               type="button"
               disabled={submitting}
               onClick={handleSubmit}
-              className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-emerald-500 py-4 text-base font-extrabold text-slate-950 shadow-lg shadow-emerald-500/20 hover:bg-emerald-400 disabled:opacity-50"
+              className="flex flex-1 items-center justify-center gap-2 rounded-2xl bg-emerald-500 px-4 py-3.5 text-sm font-extrabold text-slate-950 shadow-lg shadow-emerald-500/20 hover:bg-emerald-400 disabled:opacity-50 sm:py-4 sm:text-base"
             >
               <CheckCircle2 className="h-5 w-5" />
               {submitting

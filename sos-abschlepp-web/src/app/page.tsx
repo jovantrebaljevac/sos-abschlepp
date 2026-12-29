@@ -35,14 +35,14 @@ export default function HomePage() {
             )}
           </span>
 
-          <h1 className="mt-6 text-4xl font-extrabold tracking-tight text-white sm:text-5xl lg:text-6xl">
+          <h1 className="mt-6 text-3xl font-extrabold tracking-tight text-white sm:text-5xl lg:text-6xl">
             {t(
               "Parkplatz in Berlin blockiert?",
               "Parking Space in Berlin Blocked?"
             )}
           </h1>
 
-          <p className="mx-auto mt-4 max-w-2xl text-lg text-slate-300 sm:text-xl">
+          <p className="mx-auto mt-4 max-w-2xl text-base text-slate-300 sm:text-xl">
             {t(
               "Foto machen, kurz unterschreiben – unser eigener Abschleppwagen kommt sofort. Für Sie komplett kostenlos.",
               "Take a photo, sign digitally — our own tow truck dispatches immediately. Completely free of charge for you."
@@ -135,7 +135,7 @@ export default function HomePage() {
           </div>
         </div>
 
-        <div className="mt-10 flex flex-wrap items-center justify-center gap-6 rounded-2xl border border-slate-800 bg-slate-900/40 px-6 py-4 text-sm text-slate-300">
+        <div className="mt-10 flex flex-col items-start gap-3 rounded-2xl border border-slate-800 bg-slate-900/40 px-5 py-4 text-sm text-slate-300 sm:flex-row sm:flex-wrap sm:items-center sm:justify-center sm:gap-6 sm:px-6">
           <span className="flex items-center gap-2">
             <CheckCircle2 className="h-4 w-4 text-emerald-400" />
             {t("Auch bei Leerfahrt 0 € Kosten", "€0 cost even on empty runs")}

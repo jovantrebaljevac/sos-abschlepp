@@ -262,7 +262,7 @@ export default function AbgeschlepptPage() {
                     : "B-SOS-2026"
                 }
                 aria-label="KFZ-Kennzeichen"
-                className="flex-1 bg-white px-4 font-mono text-xl font-extrabold uppercase tracking-wider text-slate-950 placeholder:text-slate-400 outline-none sm:text-2xl"
+                className="min-w-0 flex-1 bg-white px-3 font-mono text-lg font-extrabold uppercase tracking-wider text-slate-950 placeholder:text-slate-400 outline-none sm:px-4 sm:text-2xl"
               />
             </div>
 
@@ -437,7 +437,7 @@ export default function AbgeschlepptPage() {
 
         <a
           href={`tel:${info.yardPhone.replace(/\s+/g, "")}`}
-          className="flex w-full items-center justify-center gap-2.5 rounded-2xl bg-emerald-500 py-4 text-base font-extrabold text-slate-950 transition hover:bg-emerald-400"
+          className="flex w-full items-center justify-center gap-2.5 rounded-2xl bg-emerald-500 px-4 py-4 text-center text-sm font-extrabold text-slate-950 transition hover:bg-emerald-400 sm:text-base"
         >
           <Phone className="h-5 w-5" />
           {info.yardPhone} — {t("24/7 Verwahrhof anrufen", "Call 24/7 Impound Yard")}

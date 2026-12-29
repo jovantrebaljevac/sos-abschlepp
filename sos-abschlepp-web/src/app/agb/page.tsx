@@ -122,7 +122,7 @@ export default function AGBPage() {
             <h2 className="text-base font-bold text-white">
               {t("§ 7 Transparente Kostentabelle (Berlin, inkl. MwSt.)", "§ 7 Transparent Price List (Berlin, incl. VAT)")}
             </h2>
-            <div className="mt-3 overflow-hidden rounded-xl border border-slate-800 bg-slate-950">
+            <div className="mt-3 overflow-x-auto rounded-xl border border-slate-800 bg-slate-950">
               <table className="w-full text-left text-xs">
                 <thead className="border-b border-slate-800 bg-slate-900 text-slate-300">
                   <tr>
@@ -133,23 +133,23 @@ export default function AGBPage() {
                 <tbody className="divide-y divide-slate-800/80 text-slate-200">
                   <tr>
                     <td className="px-4 py-3">{t("Abschleppvorgang / Umsetzung PKW (Mo–Fr, 06:00–20:00 Uhr)", "Standard Car Tow (Mon–Fri, 06:00–20:00)")}</td>
-                    <td className="px-4 py-3 font-mono font-bold text-amber-300">265,00 €</td>
+                    <td className="whitespace-nowrap px-4 py-3 font-mono font-bold text-amber-300">265,00 €</td>
                   </tr>
                   <tr>
                     <td className="px-4 py-3">{t("Nacht-, Wochenend- & Feiertagszuschlag (20:00–06:00 Uhr / Sa–So)", "Night / Weekend / Holiday Surcharge")}</td>
-                    <td className="px-4 py-3 font-mono font-bold text-amber-300">+ 45,00 €</td>
+                    <td className="whitespace-nowrap px-4 py-3 font-mono font-bold text-amber-300">+ 45,00 €</td>
                   </tr>
                   <tr>
                     <td className="px-4 py-3">{t("Leerfahrt / Abbruch vor Ort (Fahrzeug entfernt sich bei Anfahrt)", "Empty Run / Aborted On-Site Call-out")}</td>
-                    <td className="px-4 py-3 font-mono font-bold text-amber-300">115,00 €</td>
+                    <td className="whitespace-nowrap px-4 py-3 font-mono font-bold text-amber-300">115,00 €</td>
                   </tr>
                   <tr>
                     <td className="px-4 py-3">{t("Verwahrhof-Standzeit je angefangenem Kalendertag (nach Umsetzung)", "Impound Yard Storage per Calendar Day")}</td>
-                    <td className="px-4 py-3 font-mono font-bold text-amber-300">22,00 € / {t("Tag", "day")}</td>
+                    <td className="whitespace-nowrap px-4 py-3 font-mono font-bold text-amber-300">22,00 € / {t("Tag", "day")}</td>
                   </tr>
                   <tr>
                     <td className="px-4 py-3">{t("Beweissicherung, Dokumentation & Abwicklungspauschale", "Evidence Documentation & Processing Fee")}</td>
-                    <td className="px-4 py-3 font-mono font-bold text-emerald-300">{t("inklusive", "included")}</td>
+                    <td className="whitespace-nowrap px-4 py-3 font-mono font-bold text-emerald-300">{t("inklusive", "included")}</td>
                   </tr>
                 </tbody>
               </table>

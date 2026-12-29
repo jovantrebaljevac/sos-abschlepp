@@ -110,7 +110,7 @@ export function Navbar() {
                 key={item.href}
                 href={item.href}
                 onClick={() => setOpen(false)}
-                className="rounded-lg border border-slate-800 bg-slate-900 px-2 py-2 text-center text-xs font-medium text-slate-200"
+                className="flex items-center justify-center rounded-lg border border-slate-800 bg-slate-900 px-3 py-2.5 text-center text-xs font-medium text-slate-200"
               >
                 {item.label}
               </Link>

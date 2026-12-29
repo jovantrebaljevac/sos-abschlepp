@@ -169,16 +169,34 @@ function publicProfile(acc: StoredAccount) {
   };
 }
 
+function openStore(name: string) {
+  return getStore({
+    name,
+    fetch: (input, init) =>
+      fetch(input, {
+        ...init,
+        signal: init?.signal ?? AbortSignal.timeout(4500),
+      }),
+  });
+}
+
+async function safeGetJson<T>(
+  store: ReturnType<typeof getStore>,
+  key: string
+): Promise<T | null> {
+  try {
+    const meta = await store.getMetadata(key);
+    if (!meta) return null;
+    return (await store.get(key, { type: "json" })) as T | null;
+  } catch {
+    return null;
+  }
+}
+
 export async function handleCloudAuth(body: Record<string, unknown>) {
   const action = String(body.action || "register");
-  const accounts = getStore({
-    name: "sos-abschlepp-accounts",
-    consistency: "strong",
-  });
-  const resets = getStore({
-    name: "sos-abschlepp-resets",
-    consistency: "strong",
-  });
+  const accounts = openStore("sos-abschlepp-accounts");
+  const resets = openStore("sos-abschlepp-resets");
 
   if (action === "register") {
     const email = String(body.email || "").trim().toLowerCase();
@@ -212,7 +230,7 @@ export async function handleCloudAuth(body: Record<string, unknown>) {
       };
     }
 
-    const existing = await accounts.get(emailKey(email), { type: "json" });
+    const existing = await safeGetJson<StoredAccount>(accounts, emailKey(email));
     if (existing) {
       return {
         status: 409,
@@ -265,9 +283,7 @@ export async function handleCloudAuth(body: Record<string, unknown>) {
         data: { error: "Bitte E-Mail und Passwort eingeben." },
       };
     }
-    const stored = (await accounts.get(emailKey(email), {
-      type: "json",
-    })) as StoredAccount | null;
+    const stored = await safeGetJson<StoredAccount>(accounts, emailKey(email));
     if (!stored) {
       return {
         status: 401,
@@ -299,9 +315,7 @@ export async function handleCloudAuth(body: Record<string, unknown>) {
         data: { error: "Bitte E-Mail-Adresse eingeben." },
       };
     }
-    const stored = (await accounts.get(emailKey(email), {
-      type: "json",
-    })) as StoredAccount | null;
+    const stored = await safeGetJson<StoredAccount>(accounts, emailKey(email));
     if (!stored) {
       return {
         status: 200,
@@ -346,13 +360,11 @@ export async function handleCloudAuth(body: Record<string, unknown>) {
         },
       };
     }
-    const stored = (await accounts.get(emailKey(email), {
-      type: "json",
-    })) as StoredAccount | null;
-    const entry = (await resets.get(resetKey(email), { type: "json" })) as {
+    const stored = await safeGetJson<StoredAccount>(accounts, emailKey(email));
+    const entry = await safeGetJson<{
       code: string;
       expiresAtMs: number;
-    } | null;
+    }>(resets, resetKey(email));
 
     if (
       !stored ||
@@ -377,9 +389,7 @@ export async function handleCloudAuth(body: Record<string, unknown>) {
   if (action === "delete") {
     const email = String(body.email || "").trim().toLowerCase();
     const accountId = String(body.accountId || "").trim();
-    const stored = (await accounts.get(emailKey(email), {
-      type: "json",
-    })) as StoredAccount | null;
+    const stored = await safeGetJson<StoredAccount>(accounts, emailKey(email));
     if (!stored || stored.accountId !== accountId) {
       return { status: 404, data: { error: "Konto nicht gefunden." } };
     }
@@ -609,10 +619,7 @@ export async function handleCloudCase(
 
   // Persist lightweight record in Netlify Blobs for Driver Lookup (/abgeschleppt)
   try {
-    const casesStore = getStore({
-      name: "sos-abschlepp-cases",
-      consistency: "strong",
-    });
+    const casesStore = openStore("sos-abschlepp-cases");
     const rec: StoredCaseRecord = {
       caseNumber,
       licensePlate,
@@ -658,17 +665,10 @@ export async function handleCloudLookup(q: string, ort: string) {
 
   if (norm) {
     try {
-      const casesStore = getStore({
-        name: "sos-abschlepp-cases",
-        consistency: "strong",
-      });
+      const casesStore = openStore("sos-abschlepp-cases");
       const rec =
-        ((await casesStore.get(`pl_${norm}`, {
-          type: "json",
-        })) as StoredCaseRecord | null) ||
-        ((await casesStore.get(`id_${norm}`, {
-          type: "json",
-        })) as StoredCaseRecord | null);
+        (await safeGetJson<StoredCaseRecord>(casesStore, `pl_${norm}`)) ||
+        (await safeGetJson<StoredCaseRecord>(casesStore, `id_${norm}`));
 
       if (rec) {
         const ortMatches =

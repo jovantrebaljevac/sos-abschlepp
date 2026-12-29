@@ -1,0 +1,50 @@
+services:
+  api:
+    build:
+      context: ./sos-abschlepp-api
+    restart: unless-stopped
+    environment:
+      API_PORT: 4000
+      PUBLIC_SERVICE_KEY: ${PUBLIC_SERVICE_KEY:-sos-abschlepp-public-web-key-change-me}
+      OWNER_EMAIL: ${OWNER_EMAIL:-jovantrebaljevac@gmail.com}
+      OWNER_PHONE: ${OWNER_PHONE:-+381641211193}
+      YARD_NAME: ${YARD_NAME:-SoS Abschlepp Verwahrhof Berlin-Lichtenberg}
+      YARD_ADDRESS: ${YARD_ADDRESS:-Herzbergstraße 84, 10365 Berlin}
+      YARD_PHONE: ${YARD_PHONE:-+381641211193}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      SEVEN_IO_API_KEY: ${SEVEN_IO_API_KEY:-}
+
+  web:
+    build:
+      context: ./sos-abschlepp-web
+    restart: unless-stopped
+    depends_on:
+      - api
+    environment:
+      CENTRAL_API_URL: http://api:4000
+      PUBLIC_SERVICE_KEY: ${PUBLIC_SERVICE_KEY:-sos-abschlepp-public-web-key-change-me}
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      - web
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      WEB_DOMAIN: ${WEB_DOMAIN:-:80}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:

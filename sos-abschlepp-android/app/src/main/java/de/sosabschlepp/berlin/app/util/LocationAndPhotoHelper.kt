@@ -1,0 +1,212 @@
+package de.sosabschlepp.berlin.app.util
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.location.Location
+import android.location.LocationListener
+import android.location.LocationManager
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.os.CancellationSignal
+import android.os.Looper
+import android.util.Base64
+import androidx.core.content.ContextCompat
+import androidx.exifinterface.media.ExifInterface
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.FileOutputStream
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
+import kotlin.math.max
+
+data class GpsReading(
+    val lat: Double,
+    val lng: Double,
+    val accuracyM: Double?
+)
+
+object LocationAndPhotoHelper {
+
+    fun hasLocationPermission(context: Context): Boolean {
+        val fine = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==
+            PackageManager.PERMISSION_GRANTED
+        val coarse = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) ==
+            PackageManager.PERMISSION_GRANTED
+        return fine || coarse
+    }
+
+    @SuppressLint("MissingPermission")
+    fun requestBestLocation(
+        context: Context,
+        onResult: (GpsReading?) -> Unit
+    ) {
+        if (!hasLocationPermission(context)) {
+            onResult(null)
+            return
+        }
+
+        val lm = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
+        if (lm == null) {
+            onResult(null)
+            return
+        }
+
+        val providers = listOf(LocationManager.GPS_PROVIDER, LocationManager.NETWORK_PROVIDER)
+            .filter { runCatching { lm.isProviderEnabled(it) }.getOrDefault(false) }
+
+        val bestLast = providers
+            .mapNotNull { runCatching { lm.getLastKnownLocation(it) }.getOrNull() }
+            .minByOrNull { it.accuracy }
+
+        if (bestLast != null && System.currentTimeMillis() - bestLast.time < 120_000L) {
+            onResult(
+                GpsReading(
+                    bestLast.latitude,
+                    bestLast.longitude,
+                    if (bestLast.hasAccuracy()) bestLast.accuracy.toDouble() else null
+                )
+            )
+            return
+        }
+
+        val activeProvider = providers.firstOrNull()
+        if (activeProvider == null) {
+            onResult(bestLast?.let {
+                GpsReading(it.latitude, it.longitude, if (it.hasAccuracy()) it.accuracy.toDouble() else null)
+            })
+            return
+        }
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val signal = CancellationSignal()
+            lm.getCurrentLocation(
+                activeProvider,
+                signal,
+                ContextCompat.getMainExecutor(context)
+            ) { loc ->
+                if (loc != null) {
+                    onResult(GpsReading(loc.latitude, loc.longitude, if (loc.hasAccuracy()) loc.accuracy.toDouble() else null))
+                } else if (bestLast != null) {
+                    onResult(GpsReading(bestLast.latitude, bestLast.longitude, if (bestLast.hasAccuracy()) bestLast.accuracy.toDouble() else null))
+                } else {
+                    onResult(null)
+                }
+            }
+        } else {
+            @Suppress("DEPRECATION")
+            lm.requestSingleUpdate(
+                activeProvider,
+                object : LocationListener {
+                    override fun onLocationChanged(location: Location) {
+                        onResult(
+                            GpsReading(
+                                location.latitude,
+                                location.longitude,
+                                if (location.hasAccuracy()) location.accuracy.toDouble() else null
+                            )
+                        )
+                    }
+
+                    @Deprecated("Deprecated in Java")
+                    override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
+                },
+                Looper.getMainLooper()
+            )
+        }
+    }
+
+    fun decodeScaledBitmap(context: Context, uri: Uri, maxDim: Int = 1280): Bitmap? {
+        return runCatching {
+            val raw = context.contentResolver.openInputStream(uri)?.use {
+                BitmapFactory.decodeStream(it)
+            } ?: return null
+
+            val ratio = max(raw.width, raw.height).toFloat() / maxDim.toFloat()
+            if (ratio <= 1f) return raw
+            val w = (raw.width / ratio).toInt().coerceAtLeast(1)
+            val h = (raw.height / ratio).toInt().coerceAtLeast(1)
+            Bitmap.createScaledBitmap(raw, w, h, true)
+        }.getOrNull()
+    }
+
+    /**
+     * Scales JPEG, embeds EXIF GPS + capture timestamp via AndroidX ExifInterface,
+     * and returns a data:image/jpeg;base64,... string ready for SoS Abschlepp API.
+     */
+    fun stampAndEncodeJpegDataUrl(
+        context: Context,
+        bitmap: Bitmap,
+        latitude: Double,
+        longitude: Double,
+        timestampMillis: Long
+    ): String? {
+        return runCatching {
+            val maxDim = 1280f
+            val scale = max(bitmap.width, bitmap.height) / maxDim
+            val target = if (scale > 1f) {
+                Bitmap.createScaledBitmap(
+                    bitmap,
+                    (bitmap.width / scale).toInt().coerceAtLeast(1),
+                    (bitmap.height / scale).toInt().coerceAtLeast(1),
+                    true
+                )
+            } else {
+                bitmap
+            }
+
+            val tmpFile = File.createTempFile("sos_ev_", ".jpg", context.cacheDir)
+            try {
+                FileOutputStream(tmpFile).use { fos ->
+                    target.compress(Bitmap.CompressFormat.JPEG, 78, fos)
+                }
+
+                val exif = ExifInterface(tmpFile.absolutePath)
+                val exifDate = SimpleDateFormat("yyyy:MM:dd HH:mm:ss", Locale.US).apply {
+                    timeZone = TimeZone.getTimeZone("Europe/Berlin")
+                }.format(Date(timestampMillis))
+                exif.setAttribute(ExifInterface.TAG_DATETIME_ORIGINAL, exifDate)
+                exif.setAttribute(ExifInterface.TAG_DATETIME_DIGITIZED, exifDate)
+                exif.setLatLong(latitude, longitude)
+                exif.saveAttributes()
+
+                val bytes = tmpFile.readBytes()
+                val b64 = Base64.encodeToString(bytes, Base64.NO_WRAP)
+                "data:image/jpeg;base64,$b64"
+            } finally {
+                tmpFile.delete()
+            }
+        }.getOrNull()
+    }
+
+    fun encodeRawPngDataUrl(bitmap: Bitmap): String {
+        val baos = ByteArrayOutputStream()
+        bitmap.compress(Bitmap.CompressFormat.PNG, 100, baos)
+        val b64 = Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP)
+        return "data:image/png;base64,$b64"
+    }
+
+    fun formatIsoUtc(millis: Long): String {
+        return SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.US).apply {
+            timeZone = TimeZone.getTimeZone("UTC")
+        }.format(Date(millis))
+    }
+
+    fun formatDeDateTime(millis: Long): String {
+        return SimpleDateFormat("dd.MM.yyyy HH:mm:ss", Locale.GERMANY).apply {
+            timeZone = TimeZone.getTimeZone("Europe/Berlin")
+        }.format(Date(millis))
+    }
+
+    fun formatDeDate(millis: Long): String {
+        return SimpleDateFormat("dd.MM.yyyy", Locale.GERMANY).apply {
+            timeZone = TimeZone.getTimeZone("Europe/Berlin")
+        }.format(Date(millis))
+    }
+}

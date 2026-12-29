@@ -1,15 +1,11 @@
 import { NextResponse } from "next/server";
 import { callCentralPublicApi } from "@/lib/ops-bridge";
-
-const YARD_DEFAULTS = {
-  yardName: "SoS Abschlepp Verwahrhof Berlin-Lichtenberg",
-  yardAddress: "Herzbergstraße 84, 10365 Berlin",
-  yardPhone: "+381641211193",
-  yardHours: "Mo–So 00:00–24:00 (24/7 nach Anruf)",
-  baseFeeEur: 265,
-  dailyStorageEur: 22,
-  paymentMethods: ["EC-/Girocard", "Kreditkarte", "Barzahlung", "Vorab-Überweisung"],
-};
+import {
+  getYardDefaults,
+  handleCloudLookup,
+  handleCloudObjection,
+  isCloudRelayReady,
+} from "@/lib/cloud-relay";
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
@@ -24,17 +20,25 @@ export async function GET(req: Request) {
     const res = await callCentralPublicApi(path);
     if (res.ok) {
       const data = await res.json();
+      const defaults = getYardDefaults();
       return NextResponse.json({
-        ...YARD_DEFAULTS,
+        ...defaults,
         ...data,
-        paymentMethods: data.paymentMethods ?? YARD_DEFAULTS.paymentMethods,
+        paymentMethods: data.paymentMethods ?? defaults.paymentMethods,
       });
     }
   } catch {
     // fallback below when standalone
   }
 
-  // Standalone fallback demo match for BER-2026-DEMO / B-SOS 2026
+  if (!process.env.CENTRAL_API_URL) {
+    const blobMatch = await handleCloudLookup(q, ort);
+    if (blobMatch) {
+      return NextResponse.json(blobMatch);
+    }
+  }
+
+  const defaults = getYardDefaults();
   const norm = q.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
   const ortLower = ort.toLowerCase();
   const ortOk =
@@ -47,21 +51,23 @@ export async function GET(req: Request) {
       licensePlate: "B-SOS 2026",
       status: "in_storage",
       statusLabelDe: "Auf Verwahrhof abgestellt (abholbereit)",
-      towedFromAddress: "Friedrichstraße 120, 10117 Berlin (Privatstellplatz Nr. 4)",
+      towedFromAddress:
+        "Friedrichstraße 120, 10117 Berlin (Privatstellplatz Nr. 4)",
       recordedAt: "2026-12-28T18:10:00.000Z",
-      ...YARD_DEFAULTS,
+      ...defaults,
     });
   }
 
   return NextResponse.json({
     found: false,
-    ...YARD_DEFAULTS,
+    ...defaults,
   });
 }
 
 export async function POST(req: Request) {
+  let rawBody = "";
   try {
-    const rawBody = await req.text();
+    rawBody = await req.text();
     const res = await callCentralPublicApi("/public/objection", {
       method: "POST",
       body: rawBody,
@@ -69,6 +75,20 @@ export async function POST(req: Request) {
     const data = await res.json();
     return NextResponse.json(data, { status: res.status });
   } catch {
+    if (!process.env.CENTRAL_API_URL && isCloudRelayReady()) {
+      try {
+        const body = JSON.parse(rawBody || "{}") as Record<string, unknown>;
+        const res = await handleCloudObjection(body);
+        return NextResponse.json(res.data, { status: res.status });
+      } catch (err) {
+        console.error("Cloud objection error:", err);
+        return NextResponse.json(
+          { error: "Fehler beim Übermitteln des Widerspruchs." },
+          { status: 500 }
+        );
+      }
+    }
+
     if (!process.env.CENTRAL_API_URL) {
       const objectionId = `WDR-PREVIEW-${Date.now().toString().slice(-4)}`;
       return NextResponse.json(
@@ -80,6 +100,7 @@ export async function POST(req: Request) {
         { status: 201 }
       );
     }
+
     return NextResponse.json(
       { error: "Verbindung zum Server fehlgeschlagen." },
       { status: 503 }

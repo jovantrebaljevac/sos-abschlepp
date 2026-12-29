@@ -58,7 +58,7 @@ final class AppState {
             !(UserDefaults.standard.string(forKey: "sos_account_id") ?? "").isEmpty
         self.serverBaseUrl =
             UserDefaults.standard.string(forKey: "sos_server_url")
-            ?? "http://192.168.10.119:3000"
+            ?? "https://sos-abschlepp.netlify.app"
         self.streetAddress =
             UserDefaults.standard.string(forKey: "sos_street_address") ?? ""
         self.spotDescription =

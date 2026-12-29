@@ -60,8 +60,8 @@ struct SettingsSheet: View {
                     .pickerStyle(.segmented)
                 }
 
-                Section(state.t("Server-Verbindung (MacBook / Berlin VPS)", "Server Connection")) {
-                    TextField("http://192.168.10.119:3000", text: $state.serverBaseUrl)
+                Section(state.t("Server-Verbindung (Cloud / Berlin VPS)", "Server Connection")) {
+                    TextField("https://sos-abschlepp.netlify.app", text: $state.serverBaseUrl)
                         .keyboardType(.URL)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()

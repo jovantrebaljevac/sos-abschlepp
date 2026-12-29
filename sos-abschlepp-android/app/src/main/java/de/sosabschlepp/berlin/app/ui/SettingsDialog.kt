@@ -215,12 +215,18 @@ fun SettingsDialog(
                     )
                     Text(
                         text = state.t(
-                            "Emulator: http://10.0.2.2:3000 • Echtes Handy (WLAN): http://192.168.10.118:3000",
-                            "Emulator: http://10.0.2.2:3000 • Real phone (Wi-Fi): http://192.168.10.118:3000"
+                            "Standard: https://sos-abschlepp.netlify.app (Berlin & weltweit 24/7)",
+                            "Default: https://sos-abschlepp.netlify.app (Berlin & worldwide 24/7)"
                         ),
                         color = TextMuted,
                         fontSize = 11.sp
                     )
+                    OutlinedButton(
+                        onClick = { state.updateServerBaseUrl("https://sos-abschlepp.netlify.app") },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(state.t("Cloud-Server setzen (24/7)", "Use Cloud Server (24/7)"), fontSize = 12.sp)
+                    }
                     Button(
                         onClick = {
                             scope.launch {

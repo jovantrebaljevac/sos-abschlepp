@@ -27,7 +27,7 @@ class AppState(context: Context) {
         private set
 
     var serverBaseUrl by mutableStateOf(
-        prefs.getString("sos_server_url", null) ?: "http://192.168.10.118:3000"
+        prefs.getString("sos_server_url", null) ?: "https://sos-abschlepp.netlify.app"
     )
         private set
 

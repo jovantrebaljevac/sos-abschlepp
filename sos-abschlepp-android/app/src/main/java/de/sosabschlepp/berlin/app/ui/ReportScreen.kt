@@ -144,6 +144,7 @@ fun ReportScreen(
     var reporterPhoneInput by remember { mutableStateOf(LocationAndPhotoHelper.defaultPhoneOrSaved(state.reporterPhone)) }
     var geocodingBusy by remember { mutableStateOf(false) }
     var selectedReason by remember { mutableStateOf("Einfahrt / Hof blockiert") }
+    var customSituationNotes by remember { mutableStateOf("") }
     var bezirkMenuOpen by remember { mutableStateOf(false) }
 
     var confirmedSignage by remember { mutableStateOf(false) }
@@ -382,6 +383,7 @@ fun ReportScreen(
                     vehicleModel = ""
                     vehicleColor = ""
                     incidentSpot = ""
+                    customSituationNotes = ""
                     confirmedSignage = false
                     truthfulAccepted = false
                     strokes.clear()
@@ -750,6 +752,30 @@ fun ReportScreen(
                         )
                     )
                 }
+
+                OutlinedTextField(
+                    value = customSituationNotes,
+                    onValueChange = { customSituationNotes = it },
+                    label = {
+                        Text(
+                            state.t(
+                                "Hinweis / Situation vor Ort (optional)",
+                                "Notes / On-site Situation (optional)"
+                            )
+                        )
+                    },
+                    placeholder = {
+                        Text(
+                            state.t(
+                                "z. B. Torcode, enge Einfahrt, Zufahrt blockiert...",
+                                "e.g. Gate code, narrow entrance, access blocked..."
+                            )
+                        )
+                    },
+                    minLines = 2,
+                    maxLines = 4,
+                    modifier = Modifier.fillMaxWidth()
+                )
 
                 OutlinedTextField(
                     value = incidentAddress,
@@ -1129,6 +1155,9 @@ fun ReportScreen(
                                     .joinToString(" • ")
                                     .ifEmpty { "PKW" }
                                 val formattedPhone = LocationAndPhotoHelper.normalizeEditablePhone(reporterPhoneInput)
+                                val combinedNotes = listOf(selectedReason, customSituationNotes.trim())
+                                    .filter { it.isNotEmpty() }
+                                    .joinToString(" — ")
                                 val req = CreateCaseRequest(
                                     streetAddress = incidentAddress,
                                     spotDescription = incidentSpot,
@@ -1142,7 +1171,7 @@ fun ReportScreen(
                                     vehicleModel = vehicleModel.trim(),
                                     vehicleColor = vehicleColor.trim(),
                                     vehicleDescription = combinedVehicle,
-                                    violationNotes = selectedReason,
+                                    violationNotes = combinedNotes,
                                     assignmentSignatureDataUrl = sigDataUrl,
                                     signedAt = LocationAndPhotoHelper.formatIsoUtc(nowMillis),
                                     contractVersion = "Abtretung-398-BGB-2026-v2",

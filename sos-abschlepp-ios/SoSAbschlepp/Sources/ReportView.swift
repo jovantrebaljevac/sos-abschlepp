@@ -52,6 +52,7 @@ struct ReportView: View {
     @State private var incidentSpot: String = ""
     @State private var reporterPhoneInput: String = "+49 "
     @State private var selectedReason: String = "Einfahrt / Hof blockiert"
+    @State private var customSituationNotes: String = ""
 
     @State private var confirmedSignage: Bool = false
     @State private var truthfulDeclarationAccepted: Bool = false
@@ -877,6 +878,17 @@ struct ReportView: View {
                 }
             }
 
+            TextField(
+                state.t("Hinweis / Situation vor Ort (optional)", "Notes / On-site Situation (optional)"),
+                text: $customSituationNotes,
+                axis: .vertical
+            )
+            .lineLimit(2...4)
+            .padding(12)
+            .background(Color.white.opacity(0.06))
+            .foregroundStyle(.white)
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+
             VStack(alignment: .leading, spacing: 6) {
                 Text(state.t("Ihr Status / Besitzrecht *", "Your Status / Authorization *"))
                     .font(.caption.weight(.semibold))
@@ -1220,6 +1232,10 @@ struct ReportView: View {
         let finalVehicleDesc = combinedVehicle.isEmpty ? "PKW" : combinedVehicle
         let finalPhone = InputFormatters.normalizeEditablePhone(reporterPhoneInput)
 
+        let combinedNotes = [selectedReason, customSituationNotes.trimmingCharacters(in: .whitespacesAndNewlines)]
+            .filter { !$0.isEmpty }
+            .joined(separator: " — ")
+
         let nowIso = isoFmt.string(from: Date())
         let req = CreateCaseRequest(
             streetAddress: incidentAddress,
@@ -1234,7 +1250,7 @@ struct ReportView: View {
             vehicleModel: trimmedModel.isEmpty ? nil : trimmedModel,
             vehicleColor: trimmedColor.isEmpty ? nil : trimmedColor,
             vehicleDescription: finalVehicleDesc,
-            violationNotes: selectedReason,
+            violationNotes: combinedNotes,
             assignmentSignatureDataUrl: sigDataUrl,
             signedAt: nowIso,
             contractVersion: "Abtretung-398-BGB-2026-v2",
@@ -1280,6 +1296,7 @@ struct ReportView: View {
             vehicleModel = ""
             vehicleColor = ""
             incidentSpot = ""
+            customSituationNotes = ""
             strokes.removeAll()
             confirmedSignage = false
             truthfulDeclarationAccepted = false

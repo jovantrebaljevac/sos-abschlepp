@@ -150,6 +150,7 @@ export default function MelderWizardPage() {
   const [vehicleModel, setVehicleModel] = useState("");
   const [vehicleColor, setVehicleColor] = useState("");
   const [violationNotes, setViolationNotes] = useState(PRESET_REASONS_DE[0]);
+  const [customSituationNotes, setCustomSituationNotes] = useState("");
 
   const [reporterRole, setReporterRole] = useState<ReporterRole>("eigentuemer");
   const [reporterName, setReporterName] = useState("");
@@ -532,6 +533,9 @@ export default function MelderWizardPage() {
     const combinedVehicle =
       [vehicleModel.trim(), vehicleColor.trim()].filter(Boolean).join(" • ") ||
       "PKW";
+    const combinedNotes = [violationNotes, customSituationNotes.trim()]
+      .filter(Boolean)
+      .join(" — ");
 
     setSubmitting(true);
     try {
@@ -571,7 +575,7 @@ export default function MelderWizardPage() {
           vehicleModel: vehicleModel.trim(),
           vehicleColor: vehicleColor.trim(),
           vehicleDescription: combinedVehicle,
-          violationNotes,
+          violationNotes: combinedNotes,
           assignmentSignatureDataUrl: signature,
           signedAt,
           contractVersion: ABTRETUNG_CONTRACT_VERSION,
@@ -618,7 +622,7 @@ export default function MelderWizardPage() {
         reporterName,
         reporterEmail,
         reporterPhone: fullPhone,
-        violationNotes,
+        violationNotes: combinedNotes,
         photos: finalizedPhotos,
         assignmentSignatureDataUrl: signature,
         auditLog: serverAudit,
@@ -650,6 +654,7 @@ export default function MelderWizardPage() {
       setLicensePlate("");
       setVehicleModel("");
       setVehicleColor("");
+      setCustomSituationNotes("");
       setSignature("");
       setConfirmedSignage(false);
       setTruthfulDeclarationAccepted(false);
@@ -1165,6 +1170,16 @@ export default function MelderWizardPage() {
                 </button>
               ))}
             </div>
+            <textarea
+              rows={2}
+              value={customSituationNotes}
+              onChange={(e) => setCustomSituationNotes(e.target.value)}
+              placeholder={t(
+                "Hinweis / Situation vor Ort (optional, z. B. Torcode, enge Einfahrt...)",
+                "Notes / On-site situation (optional, e.g. gate code, narrow entrance...)"
+              )}
+              className="mt-2.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white outline-none focus:border-amber-500"
+            />
           </div>
 
           <div className="grid grid-cols-2 gap-3">

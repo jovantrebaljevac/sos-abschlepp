@@ -14,9 +14,11 @@
 
 ```bash
 cd ~/.gemini/antigravity/scratch/sos-abschlepp
+npm run install:all
 npm run dev
 ```
-*(Iz Desktop foldera prvi put: `cd ~/Desktop/sos-abschlepp && npm run install:all && npm run dev`.)*
+
+* Dokumentacija projekta se nalazi u `docs/` (`architecture.md`, vodič za Berlin i plan lansiranja).
 
 ## Podizanje na nemački VPS (Hetzner / Netcup / IONOS)
 

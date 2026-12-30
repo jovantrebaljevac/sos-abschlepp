@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { jsPDF } from "jspdf";
+import { ABTRETUNG_CONTRACT_CLAUSES } from "./contract-constants";
 
 export interface ServerContractPdfInput {
   caseNumber: string;
@@ -18,25 +19,6 @@ export interface ServerContractPdfInput {
   createdAtDe: string;
   signatureBuffer: Buffer | null;
 }
-
-const CONTRACT_CLAUSES: Array<{ title: string; body: string }> = [
-  {
-    title: "§ 1 Abtretung an Erfüllung statt (§ 398 BGB i. V. m. § 364 Abs. 1 BGB)",
-    body: "Der Auftraggeber tritt hiermit seine gegenwärtigen und künftigen Schadensersatz-, Beseitigungs- und Aufwendungsersatzansprüche aus verbotener Eigenmacht (§§ 858, 859, 823 Abs. 2 BGB) gegen den Fahrer sowie den Halter des gemeldeten Fahrzeugs unwiderruflich an SoS Abschlepp ab. SoS Abschlepp nimmt diese Abtretung an Erfüllung statt an.",
-  },
-  {
-    title: "§ 2 Kostenfreiheit für berechtigte Auftraggeber (0,00 EUR)",
-    body: "Die Beauftragung, Umsetzung, Beweissicherung und rechtliche Durchsetzung sind für den berechtigten Auftraggeber vollständig kostenfrei (0,00 EUR – auch im Falle einer Leerfahrt). Das vollständige Durchsetzungs- und Ausfallrisiko trägt SoS Abschlepp.",
-  },
-  {
-    title: "§ 3 Berechtigung, Beschilderung & Sofortausführung (§ 356 Abs. 4 BGB)",
-    body: "Der Auftraggeber versichert, Eigentümer, Mieter oder ausdrücklich bevollmächtigter Betreiber des Stellplatzes zu sein, dass keine Parkerlaubnis erteilt wurde und die Fläche eindeutig als Privatgrundstück gekennzeichnet ist. Mit Signatur wird der sofortige Einsatzbeginn vor Ablauf der Widerrufsfrist verlangt.",
-  },
-  {
-    title: "§ 4 Schutzklausel & Haftung bei Falschmeldung (§ 5 AGB / § 263 StGB)",
-    body: "Bei unberechtigter, wahrheitswidriger oder manipulierter Meldung haftet der Auftraggeber unbeschränkt für sämtliche Abschlepp-, Leerfahrt-, Verwahr- und Rechtsverfolgungskosten und stellt SoS Abschlepp von Ansprüchen Dritter frei.",
-  },
-];
 
 function tryLoadLogoBytes(): Uint8Array | null {
   try {
@@ -175,7 +157,7 @@ export function buildServerContractPdf(input: ServerContractPdfInput): Buffer {
 
   // 3. Vertragstext
   y = drawSectionTitle("3. Vereinbarte Abtretungs- & Auftragsbedingungen", y);
-  CONTRACT_CLAUSES.forEach((clause) => {
+  ABTRETUNG_CONTRACT_CLAUSES.forEach((clause) => {
     const lines = doc.splitTextToSize(clause.body, contentWidth - 6) as string[];
     const blockH = 7.5 + lines.length * 3.8;
     doc.setFillColor(248, 250, 252);

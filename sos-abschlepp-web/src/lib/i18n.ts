@@ -1,4 +1,4 @@
-import type { CaseStatus, Lang } from "./types";
+import type { Lang } from "./types";
 
 export const BERLIN_BEZIRKE = [
   "Mitte",
@@ -14,59 +14,6 @@ export const BERLIN_BEZIRKE = [
   "Reinickendorf",
   "Marzahn-Hellersdorf",
 ] as const;
-
-export const STATUS_LABELS: Record<CaseStatus, { de: string; en: string; color: string }> = {
-  submitted: {
-    de: "Neu eingegangen",
-    en: "Newly submitted",
-    color: "bg-sky-500/15 text-sky-300 border-sky-500/30",
-  },
-  under_review: {
-    de: "In Prüfung",
-    en: "Under review",
-    color: "bg-indigo-500/15 text-indigo-300 border-indigo-500/30",
-  },
-  rejected: {
-    de: "Abgelehnt",
-    en: "Rejected",
-    color: "bg-rose-500/15 text-rose-300 border-rose-500/30",
-  },
-  dispatched: {
-    de: "Abschleppwagen unterwegs",
-    en: "Tow truck en route",
-    color: "bg-amber-500/15 text-amber-300 border-amber-500/30",
-  },
-  on_site: {
-    de: "Fahrer vor Ort",
-    en: "Driver on site",
-    color: "bg-orange-500/15 text-orange-300 border-orange-500/30",
-  },
-  empty_run: {
-    de: "Leerfahrt (Auto weg)",
-    en: "Empty run (vehicle left)",
-    color: "bg-purple-500/15 text-purple-300 border-purple-500/30",
-  },
-  towed_to_yard: {
-    de: "Wird zum Verwahrhof gebracht",
-    en: "Transporting to impound yard",
-    color: "bg-teal-500/15 text-teal-300 border-teal-500/30",
-  },
-  in_storage: {
-    de: "Auf Verwahrhof",
-    en: "At impound yard",
-    color: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30",
-  },
-  released: {
-    de: "Ausgelöst / Abgeschlossen",
-    en: "Released / Completed",
-    color: "bg-slate-500/20 text-slate-300 border-slate-500/30",
-  },
-  collection: {
-    de: "Halterabfrage / Inkasso",
-    en: "Owner lookup / Collection",
-    color: "bg-fuchsia-500/15 text-fuchsia-300 border-fuchsia-500/30",
-  },
-};
 
 export const copy = {
   de: {

@@ -879,7 +879,10 @@ struct ReportView: View {
             }
 
             TextField(
-                state.t("Hinweis / Situation vor Ort (optional)", "Notes / On-site Situation (optional)"),
+                state.t(
+                    "Anmerkungen (z. B. Schranke / Rampe, Parkplatz-Nr.)",
+                    "Notes (e.g. Barrier / gate, parking space no.)"
+                ),
                 text: $customSituationNotes,
                 axis: .vertical
             )

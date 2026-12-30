@@ -759,16 +759,16 @@ fun ReportScreen(
                     label = {
                         Text(
                             state.t(
-                                "Hinweis / Situation vor Ort (optional)",
-                                "Notes / On-site Situation (optional)"
+                                "Anmerkungen / Hinweise (optional)",
+                                "Notes / Remarks (optional)"
                             )
                         )
                     },
                     placeholder = {
                         Text(
                             state.t(
-                                "z. B. Torcode, enge Einfahrt, Zufahrt blockiert...",
-                                "e.g. Gate code, narrow entrance, access blocked..."
+                                "z. B. Schranke / Rampe, Parkplatz-Nr., Torcode...",
+                                "e.g. Barrier / gate, parking space no., access code..."
                             )
                         )
                     },

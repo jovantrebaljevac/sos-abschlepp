@@ -1175,8 +1175,8 @@ export default function MelderWizardPage() {
               value={customSituationNotes}
               onChange={(e) => setCustomSituationNotes(e.target.value)}
               placeholder={t(
-                "Hinweis / Situation vor Ort (optional, z. B. Torcode, enge Einfahrt...)",
-                "Notes / On-site situation (optional, e.g. gate code, narrow entrance...)"
+                "Anmerkungen / Hinweise (z. B. Schranke / Rampe, Parkplatz-Nr., Torcode...)",
+                "Notes / Remarks (e.g. Barrier / gate, parking space no., access code...)"
               )}
               className="mt-2.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white outline-none focus:border-amber-500"
             />

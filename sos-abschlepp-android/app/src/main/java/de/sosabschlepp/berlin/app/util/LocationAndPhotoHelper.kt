@@ -327,8 +327,8 @@ object LocationAndPhotoHelper {
                 val tx = centerTileX + dx
                 val ty = centerTileY + dy
                 val urls = listOf(
-                    "https://a.basemaps.cartocdn.com/rastertiles/voyager/$zoom/$tx/$ty.png",
-                    "https://tile.openstreetmap.org/$zoom/$tx/$ty.png"
+                    "https://tile.openstreetmap.org/$zoom/$tx/$ty.png",
+                    "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/$zoom/$ty/$tx"
                 )
                 var tileBmp: Bitmap? = null
                 for (tileUrl in urls) {
@@ -336,7 +336,7 @@ object LocationAndPhotoHelper {
                         val conn = (URL(tileUrl).openConnection() as HttpURLConnection).apply {
                             connectTimeout = 5000
                             readTimeout = 5000
-                            setRequestProperty("User-Agent", "SoSAbschleppBerlin/1.2 (Android)")
+                            setRequestProperty("User-Agent", "SoSAbschleppBerlin/1.3.2 (https://sos-abschlepp.netlify.app)")
                         }
                         try {
                             if (conn.responseCode in 200..299) {

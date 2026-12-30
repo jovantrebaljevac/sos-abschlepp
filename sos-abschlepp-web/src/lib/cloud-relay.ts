@@ -1,6 +1,7 @@
 import crypto from "node:crypto";
 import nodemailer from "nodemailer";
 import { getStore } from "@netlify/blobs";
+import { buildServerContractPdf } from "@/lib/server-contract-pdf";
 
 type ReporterRole = "eigentuemer" | "mieter" | "hausverwaltung";
 
@@ -592,8 +593,12 @@ export async function handleCloudCase(
         <tr><td style="padding:10px 14px;color:#94a3b8;">Auftraggeber (${escapeHtml(ROLE_LABELS_DE[reporterRole])})</td><td style="padding:10px 14px;">${escapeHtml(reporterName)} • ${escapeHtml(reporterEmail)} • <a href="tel:${escapeHtml(reporterPhone)}" style="color:#f59e0b;">${escapeHtml(reporterPhone)}</a></td></tr>
         <tr><td style="padding:10px 14px;color:#94a3b8;">Audit-Log Signatur</td><td style="padding:10px 14px;color:#34d399;font-size:12px;font-family:monospace;">Vertrag: ${escapeHtml(contractVersion)} • Falschmeldung: ${escapeHtml(clauseVersion)} • Zeit: ${escapeHtml(signedAt)} • IP: ${escapeHtml(clientIp || "cloud")} • SHA256: ${sigHash.slice(0, 16)}…</td></tr>
       </table>
-      <div style="margin:18px 0;">
-        <a href="${googleMapsUrl}" style="display:inline-block;background:#f59e0b;color:#0f172a;padding:12px 20px;border-radius:10px;text-decoration:none;font-weight:800;font-size:14px;">Google Maps GPS-Navigation öffnen</a>
+      <div style="margin:18px 0;padding:14px;background:#1e293b;border-radius:12px;border:1px solid #f59e0b40;">
+        <a href="${googleMapsUrl}" style="display:inline-block;background:#f59e0b;color:#0f172a;padding:12px 20px;border-radius:10px;text-decoration:none;font-weight:800;font-size:14px;">Google Maps Navigation (für Fahrer)</a>
+        <div style="margin-top:10px;font-size:11px;color:#cbd5e1;word-break:break-all;">
+          Direktlink zum Weiterleiten an Fahrer:<br/>
+          <a href="${googleMapsUrl}" style="color:#fbbf24;">${escapeHtml(googleMapsUrl)}</a>
+        </div>
       </div>
       <h3 style="margin:20px 0 8px;font-size:15px;">Abtretungserklärung (§ 398 BGB) — Unterschrift</h3>
       <div style="background:#ffffff;padding:10px;border-radius:8px;display:inline-block;">
@@ -604,41 +609,62 @@ export async function handleCloudCase(
     </div>
   `;
 
+  const contractPdfBuffer = buildServerContractPdf({
+    caseNumber,
+    licensePlate,
+    vehicleDescription,
+    streetAddress,
+    spotDescription,
+    bezirk,
+    reporterName,
+    reporterEmail,
+    reporterPhone,
+    reporterRoleLabel: ROLE_LABELS_DE[reporterRole],
+    contractVersion,
+    signedAt,
+    createdAtDe: nowDe,
+    signatureBuffer: sigDecoded?.buffer ?? null,
+  });
+
+  const contractPdfAttachment: AttachmentItem = {
+    filename: `${caseNumber}-Abtretungsvertrag-SoS-Abschlepp.pdf`,
+    content: contractPdfBuffer,
+    contentType: "application/pdf",
+  };
+
   await sendRelayEmail({
     subject: `Neue Meldung ${caseNumber}: ${licensePlate} (${bezirk})`,
     html: ownerHtml,
-    text: `Neue Meldung ${caseNumber} | ${licensePlate} | ${streetAddress} (${bezirk}) | GPS: ${googleMapsUrl}\n${metadataLines.join("\n")}`,
-    attachments,
+    text: `Neue Meldung ${caseNumber} | ${licensePlate} | ${streetAddress} (${bezirk}) | Fahrer-Link: ${googleMapsUrl}\n${metadataLines.join("\n")}`,
+    attachments: [...attachments, contractPdfAttachment],
   });
 
   let copyDeliveredVia: string | undefined;
   if (body.sendCopyToReporter && reporterEmail) {
     const reporterHtml = `
-      <div style="font-family:system-ui,-apple-system,sans-serif;max-width:640px;margin:0 auto;padding:24px;background:#0f172a;color:#f8fafc;border-radius:16px;">
-        <div style="font-size:12px;font-weight:700;color:#10b981;text-transform:uppercase;letter-spacing:1px;">SoS Abschlepp • Eingangsbestätigung für Ihre Unterlagen</div>
-        <h1 style="margin:6px 0 4px;font-size:26px;font-family:monospace;">${escapeHtml(licensePlate)}</h1>
-        <div style="color:#94a3b8;font-size:14px;margin-bottom:20px;">Vorgang ${escapeHtml(caseNumber)} • Eingang: ${escapeHtml(nowDe)}</div>
-        <p style="font-size:14px;line-height:1.5;color:#cbd5e1;margin:0 0 16px;">Vielen Dank, ${escapeHtml(reporterName)}. Ihre Falschparker-Meldung wurde an unsere Disposition weitergeleitet (0 € Kostenrisiko bei berechtigter Beauftragung).</p>
-        <table style="width:100%;border-collapse:collapse;background:#1e293b;border-radius:12px;overflow:hidden;font-size:14px;">
-          <tr><td style="padding:10px 14px;color:#94a3b8;">Einsatzort</td><td style="padding:10px 14px;font-weight:700;">${escapeHtml(streetAddress)} (${escapeHtml(bezirk)})</td></tr>
-          <tr><td style="padding:10px 14px;color:#94a3b8;">Stellplatz / Ort</td><td style="padding:10px 14px;">${escapeHtml(spotDescription)}</td></tr>
-          <tr><td style="padding:10px 14px;color:#94a3b8;">Fahrzeug</td><td style="padding:10px 14px;">${escapeHtml(vehicleDescription)}</td></tr>
-          <tr><td style="padding:10px 14px;color:#94a3b8;">Status / Rolle</td><td style="padding:10px 14px;">${escapeHtml(ROLE_LABELS_DE[reporterRole])}</td></tr>
-        </table>
-        <h3 style="margin:20px 0 8px;font-size:15px;">Ihre digitale Unterschrift (§ 398 BGB)</h3>
-        <div style="background:#ffffff;padding:10px;border-radius:8px;display:inline-block;">
-          <img src="cid:signature1" alt="Ihre Unterschrift" width="240" style="width:240px;max-width:100%;height:auto;display:block;" />
+      <div style="font-family:system-ui,-apple-system,sans-serif;max-width:600px;margin:0 auto;padding:24px;background:#0f172a;color:#f8fafc;border-radius:16px;">
+        <div style="font-size:12px;font-weight:700;color:#10b981;text-transform:uppercase;letter-spacing:1px;">SoS Abschlepp • Eingangsbestätigung</div>
+        <h2 style="margin:10px 0 8px;color:#ffffff;">Vielen Dank für Ihre Meldung (${escapeHtml(caseNumber)})</h2>
+        <p style="font-size:14px;line-height:1.6;color:#cbd5e1;margin:0 0 14px;">
+          Sehr geehrte(r) ${escapeHtml(reporterName)},
+        </p>
+        <p style="font-size:14px;line-height:1.6;color:#cbd5e1;margin:0 0 14px;">
+          Ihre Falschparker-Meldung zum Kennzeichen <strong style="color:#fbbf24;">${escapeHtml(licensePlate)}</strong> ist bei uns eingegangen und wird umgehend bearbeitet.
+        </p>
+        <p style="font-size:14px;line-height:1.6;color:#cbd5e1;margin:0 0 18px;">
+          Im Anhang dieser E-Mail erhalten Sie Ihren rechtsverbindlich unterzeichneten <strong>Abtretungs- und Abschleppvertrag (§ 398 BGB)</strong> als PDF-Dokument für Ihre Unterlagen (0,00 € Kostenrisiko bei berechtigter Beauftragung).
+        </p>
+        <div style="padding-top:14px;border-top:1px solid #1e293b;font-size:12px;color:#94a3b8;">
+          SoS Abschlepp Berlin • 24/7 Parkraum-Management
         </div>
-        <h3 style="margin:20px 0 10px;font-size:15px;">Ihre übermittelten Beweisfotos</h3>
-        ${inlinePhotoHtml.join("")}
       </div>
     `;
     const sent = await sendRelayEmail({
       toEmail: reporterEmail,
-      subject: `Bestätigung Ihrer Meldung ${caseNumber} (${licensePlate}) — SoS Abschlepp`,
+      subject: `Abtretungsvertrag & Bestätigung ${caseNumber} — SoS Abschlepp`,
       html: reporterHtml,
-      text: `Bestätigung ${caseNumber} | ${licensePlate} | ${streetAddress} (${bezirk})`,
-      attachments,
+      text: `Vielen Dank für Ihre Meldung ${caseNumber} (${licensePlate}). Ihren unterzeichneten § 398 BGB Abtretungsvertrag finden Sie im PDF-Anhang dieser E-Mail. — SoS Abschlepp Berlin`,
+      attachments: [contractPdfAttachment],
     }).catch(() => false);
     if (sent) copyDeliveredVia = "smtp";
   }

@@ -12,7 +12,7 @@ struct AuthView: View {
     @State private var email: String = ""
     @State private var password: String = ""
     @State private var fullName: String = ""
-    @State private var phone: String = ""
+    @State private var phone: String = "+49 "
     @State private var role: ReporterRole = .eigentuemer
     @State private var streetAddress: String = ""
     @State private var spotDescription: String = ""
@@ -104,7 +104,7 @@ struct AuthView: View {
             .onAppear {
                 if email.isEmpty { email = state.reporterEmail }
                 if fullName.isEmpty { fullName = state.reporterName }
-                if phone.isEmpty { phone = InputFormatters.stripDePhonePrefix(state.reporterPhone) }
+                if !state.reporterPhone.isEmpty { phone = state.reporterPhone }
                 if streetAddress.isEmpty { streetAddress = state.streetAddress }
                 if spotDescription.isEmpty { spotDescription = state.spotDescription }
             }
@@ -172,25 +172,12 @@ struct AuthView: View {
                 .foregroundStyle(.white)
                 .clipShape(RoundedRectangle(cornerRadius: 12))
 
-            HStack(spacing: 8) {
-                Text("+49")
-                    .font(.subheadline.weight(.bold))
-                    .foregroundStyle(.amberAccent)
-                    .padding(.leading, 12)
-                TextField(
-                    state.t("176 1234567 *", "176 1234567 *"),
-                    text: Binding(
-                        get: { phone },
-                        set: { phone = InputFormatters.stripDePhonePrefix($0) }
-                    )
-                )
+            TextField(state.t("Handynummer (z. B. +49 / +41) *", "Mobile Number (e.g. +49 / +41) *"), text: $phone)
                 .keyboardType(.phonePad)
-                .padding(.vertical, 12)
-                .padding(.trailing, 12)
+                .padding(12)
+                .background(Color.white.opacity(0.06))
                 .foregroundStyle(.white)
-            }
-            .background(Color.white.opacity(0.06))
-            .clipShape(RoundedRectangle(cornerRadius: 12))
+                .clipShape(RoundedRectangle(cornerRadius: 12))
 
             SecureField(state.t("Passwort (min. 6 Zeichen) *", "Password (min. 6 chars) *"), text: $password)
                 .padding(12)
@@ -421,7 +408,7 @@ struct AuthView: View {
         errorMsg = nil
         let cleanEmail = email.trimmingCharacters(in: .whitespacesAndNewlines)
         let cleanName = fullName.trimmingCharacters(in: .whitespacesAndNewlines)
-        let cleanPhone = InputFormatters.formatDePhone(phone)
+        let cleanPhone = InputFormatters.normalizeEditablePhone(phone)
         let cleanAddr = streetAddress.trimmingCharacters(in: .whitespacesAndNewlines)
         let cleanSpot = spotDescription.trimmingCharacters(in: .whitespacesAndNewlines)
 

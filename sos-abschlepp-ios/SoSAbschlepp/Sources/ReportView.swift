@@ -50,7 +50,7 @@ struct ReportView: View {
     @State private var vehicleColor: String = ""
     @State private var incidentAddress: String = ""
     @State private var incidentSpot: String = ""
-    @State private var phoneLocal: String = ""
+    @State private var reporterPhoneInput: String = "+49 "
     @State private var selectedReason: String = "Einfahrt / Hof blockiert"
 
     @State private var confirmedSignage: Bool = false
@@ -139,9 +139,7 @@ struct ReportView: View {
             .navigationTitle(state.t("Falschparker melden", "Report Vehicle"))
             .navigationBarTitleDisplayMode(.inline)
             .onAppear {
-                if phoneLocal.isEmpty {
-                    phoneLocal = InputFormatters.stripDePhonePrefix(state.reporterPhone)
-                }
+                reporterPhoneInput = InputFormatters.defaultPhoneOrSaved(state.reporterPhone)
                 locationService.requestLocation()
             }
             .onChange(of: locationService.lastLocation) { _, newLoc in
@@ -906,28 +904,21 @@ struct ReportView: View {
                 .foregroundStyle(.white)
                 .clipShape(RoundedRectangle(cornerRadius: 12))
 
-            HStack(spacing: 8) {
-                Text("+49")
-                    .font(.subheadline.weight(.bold))
-                    .foregroundStyle(.amberAccent)
-                    .padding(.leading, 12)
-                TextField(
-                    state.t("176 1234567 *", "176 1234567 *"),
-                    text: Binding(
-                        get: { phoneLocal },
-                        set: {
-                            let stripped = InputFormatters.stripDePhonePrefix($0)
-                            phoneLocal = stripped
-                            state.reporterPhone = InputFormatters.formatDePhone(stripped)
-                        }
-                    )
+            TextField(
+                state.t("Handynummer (z. B. +49 / +41) *", "Mobile Number (e.g. +49 / +41) *"),
+                text: Binding(
+                    get: { reporterPhoneInput },
+                    set: {
+                        reporterPhoneInput = $0
+                        let normalized = InputFormatters.normalizeEditablePhone($0)
+                        if !normalized.isEmpty { state.reporterPhone = normalized }
+                    }
                 )
-                .keyboardType(.phonePad)
-                .padding(.vertical, 12)
-                .padding(.trailing, 12)
-                .foregroundStyle(.white)
-            }
+            )
+            .keyboardType(.phonePad)
+            .padding(12)
             .background(Color.white.opacity(0.06))
+            .foregroundStyle(.white)
             .clipShape(RoundedRectangle(cornerRadius: 12))
 
             if let errorMsg {
@@ -966,7 +957,7 @@ struct ReportView: View {
                     }
                     if state.reporterName.trimmingCharacters(in: .whitespaces).isEmpty ||
                         state.reporterEmail.trimmingCharacters(in: .whitespaces).isEmpty ||
-                        InputFormatters.formatDePhone(phoneLocal).isEmpty {
+                        InputFormatters.normalizeEditablePhone(reporterPhoneInput).isEmpty {
                         errorMsg = state.t(
                             "Bitte Name, E-Mail und Telefon eingeben.",
                             "Please enter name, email and phone number."
@@ -1227,7 +1218,7 @@ struct ReportView: View {
         let trimmedColor = vehicleColor.trimmingCharacters(in: .whitespacesAndNewlines)
         let combinedVehicle = [trimmedModel, trimmedColor].filter { !$0.isEmpty }.joined(separator: " • ")
         let finalVehicleDesc = combinedVehicle.isEmpty ? "PKW" : combinedVehicle
-        let finalPhone = InputFormatters.formatDePhone(phoneLocal)
+        let finalPhone = InputFormatters.normalizeEditablePhone(reporterPhoneInput)
 
         let nowIso = isoFmt.string(from: Date())
         let req = CreateCaseRequest(

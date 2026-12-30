@@ -99,7 +99,7 @@ fun LookupScreen(
 
     var driverName by remember { mutableStateOf("") }
     var driverEmail by remember { mutableStateOf("") }
-    var driverPhone by remember { mutableStateOf("") }
+    var driverPhone by remember { mutableStateOf("+49 ") }
     var objectionReason by remember { mutableStateOf("") }
     var objectionSending by remember { mutableStateOf(false) }
     var objectionResult by remember { mutableStateOf<String?>(null) }
@@ -493,12 +493,9 @@ fun LookupScreen(
                 )
                 OutlinedTextField(
                     value = driverPhone,
-                    onValueChange = { driverPhone = LocationAndPhotoHelper.stripDePhonePrefix(it) },
-                    label = { Text(state.t("Telefon", "Phone")) },
-                    prefix = {
-                        Text("+49 ", color = AmberAccent, fontWeight = FontWeight.Bold)
-                    },
-                    placeholder = { Text("176 1234567") },
+                    onValueChange = { driverPhone = it },
+                    label = { Text(state.t("Telefon (optional)", "Phone (optional)")) },
+                    placeholder = { Text("+49 176 1234567") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
@@ -526,7 +523,7 @@ fun LookupScreen(
                                         caseNumberOrPlate = query.ifBlank { "UNBEKANNT" },
                                         driverName = driverName.trim(),
                                         driverEmail = driverEmail.trim(),
-                                        driverPhone = LocationAndPhotoHelper.formatDePhone(driverPhone),
+                                        driverPhone = LocationAndPhotoHelper.normalizeEditablePhone(driverPhone),
                                         reason = objectionReason.trim()
                                     )
                                 )

@@ -216,13 +216,16 @@ object LocationAndPhotoHelper {
         }.format(Date(millis))
     }
 
-    fun stripDePhonePrefix(raw: String): String {
-        return raw.trim().replace(Regex("^(?:\\+49|0049)\\s*"), "")
+    fun defaultPhoneOrSaved(saved: String): String {
+        val t = saved.trim()
+        return if (t.isNotEmpty()) "$t " else "+49 "
     }
 
-    fun formatDePhone(localInput: String): String {
-        val cleaned = localInput.replace(Regex("[^0-9\\s-]"), "").trim().replace(Regex("^0+"), "")
-        return if (cleaned.isNotEmpty()) "+49 $cleaned" else ""
+    fun normalizeEditablePhone(input: String): String {
+        val cleaned = input.trim()
+        val digitsOnly = cleaned.replace(Regex("[^0-9]"), "")
+        if (cleaned == "+49" || digitsOnly.length < 5) return ""
+        return cleaned
     }
 
     fun formatGermanPlateInput(raw: String, prev: String = ""): String {

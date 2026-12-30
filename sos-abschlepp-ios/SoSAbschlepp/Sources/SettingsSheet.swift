@@ -102,6 +102,10 @@ struct SettingsSheet: View {
                                 .foregroundStyle(.secondary)
                         }
                     }
+
+                    Text("SoS Abschlepp App • v1.1.0")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
                 }
             }
             .navigationTitle(state.t("Einstellungen", "Settings"))

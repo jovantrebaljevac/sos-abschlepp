@@ -77,13 +77,11 @@ function formatGermanPlateInput(raw: string, prev: string = ""): string {
   return cleaned;
 }
 
-function stripDePrefix(phone: string): string {
-  return phone.replace(/^\s*(?:\+49|0049)\s*/, "").trim();
-}
-
-function formatDePhone(localInput: string): string {
-  const cleaned = localInput.replace(/[^\d\s-]/g, "").trim().replace(/^0+/, "");
-  return cleaned ? `+49 ${cleaned}` : "";
+function normalizeEditablePhone(input: string): string {
+  const cleaned = input.trim();
+  const digitsOnly = cleaned.replace(/\D/g, "");
+  if (cleaned === "+49" || digitsOnly.length < 5) return "";
+  return cleaned;
 }
 
 function compressImageFile(file: File): Promise<string> {
@@ -156,7 +154,7 @@ export default function MelderWizardPage() {
   const [reporterRole, setReporterRole] = useState<ReporterRole>("eigentuemer");
   const [reporterName, setReporterName] = useState("");
   const [reporterEmail, setReporterEmail] = useState("");
-  const [reporterPhoneLocal, setReporterPhoneLocal] = useState("");
+  const [reporterPhone, setReporterPhone] = useState("+49 ");
 
   // Step 3: Contract, false-report clause, signature & audit
   const [confirmedSignage, setConfirmedSignage] = useState(false);
@@ -262,7 +260,7 @@ export default function MelderWizardPage() {
         queueMicrotask(() => {
           if (p.reporterName) setReporterName(p.reporterName);
           if (p.reporterEmail) setReporterEmail(p.reporterEmail);
-          if (p.reporterPhone) setReporterPhoneLocal(stripDePrefix(p.reporterPhone));
+          if (p.reporterPhone) setReporterPhone(p.reporterPhone);
           if (p.reporterRole) setReporterRole(p.reporterRole);
           if (p.streetAddress) setStreetAddress(p.streetAddress);
           if (p.spotDescription) setSpotDescription(p.spotDescription);
@@ -448,12 +446,12 @@ export default function MelderWizardPage() {
     if (
       !reporterName.trim() ||
       !reporterEmail.trim() ||
-      !formatDePhone(reporterPhoneLocal)
+      !normalizeEditablePhone(reporterPhone)
     ) {
       setError(
         t(
-          "Bitte Name, E-Mail und Handynummer (+49) für die Bestätigung eingeben.",
-          "Please enter your name, email address, and +49 mobile number."
+          "Bitte Name, E-Mail und Telefonnummer (z. B. +49 / +41) für die Bestätigung eingeben.",
+          "Please enter your name, email address, and phone number (e.g. +49 / +41)."
         )
       );
       return;
@@ -530,7 +528,7 @@ export default function MelderWizardPage() {
       });
     }
 
-    const fullPhone = formatDePhone(reporterPhoneLocal);
+    const fullPhone = normalizeEditablePhone(reporterPhone);
     const combinedVehicle =
       [vehicleModel.trim(), vehicleColor.trim()].filter(Boolean).join(" • ") ||
       "PKW";
@@ -1224,18 +1222,13 @@ export default function MelderWizardPage() {
                 placeholder={t("Ihre E-Mail-Adresse *", "Your Email Address *")}
                 className="rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-3 text-sm text-white outline-none focus:border-amber-500"
               />
-              <div className="flex overflow-hidden rounded-xl border border-slate-700 bg-slate-950 focus-within:border-amber-500">
-                <span className="flex items-center border-r border-slate-800 bg-slate-900 px-3 text-sm font-bold text-amber-400">
-                  +49
-                </span>
-                <input
-                  type="tel"
-                  value={reporterPhoneLocal}
-                  onChange={(e) => setReporterPhoneLocal(stripDePrefix(e.target.value))}
-                  placeholder={t("176 1234567 *", "176 1234567 *")}
-                  className="min-w-0 flex-1 bg-transparent px-3 py-3 text-sm text-white outline-none"
-                />
-              </div>
+              <input
+                type="tel"
+                value={reporterPhone}
+                onChange={(e) => setReporterPhone(e.target.value)}
+                placeholder={t("Telefon (z. B. +49 / +41) *", "Phone (e.g. +49 / +41) *")}
+                className="rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-3 text-sm text-white outline-none focus:border-amber-500"
+              />
             </div>
           </div>
 
@@ -1286,7 +1279,7 @@ export default function MelderWizardPage() {
               <strong>{licensePlate}</strong> • {streetAddress} ({spotDescription}, {bezirk})
             </div>
             <div className="text-slate-400">
-              {reporterName} ({roleLabels[reporterRole]}) • {reporterEmail} • {formatDePhone(reporterPhoneLocal)}
+              {reporterName} ({roleLabels[reporterRole]}) • {reporterEmail} • {normalizeEditablePhone(reporterPhone)}
             </div>
             <div className="text-emerald-300">
               {5 + damagePhotos.length} {t("Beweisfotos inkl. Standort & Zeitstempel", "verified photos with location & timestamp")}

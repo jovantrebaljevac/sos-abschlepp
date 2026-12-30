@@ -29,7 +29,7 @@ struct LookupView: View {
     @State private var wCaseOrPlate: String = ""
     @State private var wName: String = ""
     @State private var wEmail: String = ""
-    @State private var wPhone: String = ""
+    @State private var wPhone: String = "+49 "
     @State private var wReason: String = ""
     @State private var wSending = false
     @State private var wFeedback: String?
@@ -369,25 +369,12 @@ struct LookupView: View {
                 .background(Color.white.opacity(0.06))
                 .foregroundStyle(.white)
                 .clipShape(RoundedRectangle(cornerRadius: 10))
-            HStack(spacing: 8) {
-                Text("+49")
-                    .font(.subheadline.weight(.bold))
-                    .foregroundStyle(.amberAccent)
-                    .padding(.leading, 10)
-                TextField(
-                    state.t("176 1234567 (optional)", "176 1234567 (optional)"),
-                    text: Binding(
-                        get: { wPhone },
-                        set: { wPhone = InputFormatters.stripDePhonePrefix($0) }
-                    )
-                )
+            TextField(state.t("Telefon (z. B. +49 / +41, optional)", "Phone (e.g. +49 / +41, optional)"), text: $wPhone)
                 .keyboardType(.phonePad)
-                .padding(.vertical, 10)
-                .padding(.trailing, 10)
+                .padding(10)
+                .background(Color.white.opacity(0.06))
                 .foregroundStyle(.white)
-            }
-            .background(Color.white.opacity(0.06))
-            .clipShape(RoundedRectangle(cornerRadius: 10))
+                .clipShape(RoundedRectangle(cornerRadius: 10))
             TextField(state.t("Begründung *", "Reason for objection *"), text: $wReason)
                 .padding(10)
                 .background(Color.white.opacity(0.06))
@@ -463,7 +450,7 @@ struct LookupView: View {
                     caseNumberOrPlate: wCaseOrPlate,
                     driverName: wName,
                     driverEmail: wEmail,
-                    driverPhone: InputFormatters.formatDePhone(wPhone),
+                    driverPhone: InputFormatters.normalizeEditablePhone(wPhone),
                     reason: wReason
                 )
             )

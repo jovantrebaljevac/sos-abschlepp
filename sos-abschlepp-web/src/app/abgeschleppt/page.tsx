@@ -86,7 +86,7 @@ export default function AbgeschlepptPage() {
   const [wCaseOrPlate, setWCaseOrPlate] = useState("");
   const [wName, setWName] = useState("");
   const [wEmail, setWEmail] = useState("");
-  const [wPhone, setWPhone] = useState("");
+  const [wPhone, setWPhone] = useState("+49 ");
   const [wReason, setWReason] = useState("");
   const [wBusy, setWBusy] = useState(false);
   const [wResult, setWResult] = useState<string | null>(null);
@@ -196,9 +196,10 @@ export default function AbgeschlepptPage() {
     setWBusy(true);
     setWError(null);
     setWResult(null);
-    const normalizedWPhone = wPhone.trim()
-      ? `+49 ${wPhone.replace(/^\s*(?:\+49|0049)\s*/, "").trim().replace(/^0+/, "")}`
-      : "";
+    const cleanedPhone = wPhone.trim();
+    const digitsOnly = cleanedPhone.replace(/\D/g, "");
+    const normalizedWPhone =
+      cleanedPhone === "+49" || digitsOnly.length < 5 ? "" : cleanedPhone;
     try {
       const res = await fetch("/api/lookup", {
         method: "POST",
@@ -529,20 +530,13 @@ export default function AbgeschlepptPage() {
                 placeholder={t("E-Mail für Rückmeldung *", "Email for reply *")}
                 className="rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white outline-none focus:border-amber-500"
               />
-              <div className="flex overflow-hidden rounded-xl border border-slate-700 bg-slate-950 focus-within:border-amber-500">
-                <span className="flex items-center border-r border-slate-800 bg-slate-900 px-3 text-sm font-bold text-amber-400">
-                  +49
-                </span>
-                <input
-                  type="tel"
-                  value={wPhone}
-                  onChange={(e) =>
-                    setWPhone(e.target.value.replace(/^\s*(?:\+49|0049)\s*/, ""))
-                  }
-                  placeholder={t("176 1234567 (optional)", "176 1234567 (optional)")}
-                  className="min-w-0 flex-1 bg-transparent px-3 py-2.5 text-sm text-white outline-none"
-                />
-              </div>
+              <input
+                type="tel"
+                value={wPhone}
+                onChange={(e) => setWPhone(e.target.value)}
+                placeholder={t("Telefon (z. B. +49 / +41, optional)", "Phone (e.g. +49 / +41, optional)")}
+                className="rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white outline-none focus:border-amber-500"
+              />
             </div>
 
             <textarea

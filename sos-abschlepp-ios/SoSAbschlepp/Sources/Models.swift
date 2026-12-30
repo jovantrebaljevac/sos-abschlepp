@@ -184,17 +184,18 @@ struct APIErrorResponse: Codable {
 }
 
 enum InputFormatters {
-    static func stripDePhonePrefix(_ raw: String) -> String {
-        raw.trimmingCharacters(in: .whitespacesAndNewlines)
-            .replacingOccurrences(of: #"^(?:\+49|0049)\s*"#, with: "", options: .regularExpression)
+    static func defaultPhoneOrSaved(_ saved: String) -> String {
+        let t = saved.trimmingCharacters(in: .whitespacesAndNewlines)
+        return t.isEmpty ? "+49 " : t
     }
 
-    static func formatDePhone(_ localInput: String) -> String {
-        let cleaned = localInput
-            .replacingOccurrences(of: #"[^0-9\s-]"#, with: "", options: .regularExpression)
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-            .replacingOccurrences(of: #"^0+"#, with: "", options: .regularExpression)
-        return cleaned.isEmpty ? "" : "+49 \(cleaned)"
+    static func normalizeEditablePhone(_ input: String) -> String {
+        let cleaned = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        let digitsOnly = cleaned.replacingOccurrences(of: #"[^0-9]"#, with: "", options: .regularExpression)
+        if cleaned == "+49" || digitsOnly.count < 5 {
+            return ""
+        }
+        return cleaned
     }
 
     static func formatGermanPlateInput(_ raw: String, prev: String = "") -> String {

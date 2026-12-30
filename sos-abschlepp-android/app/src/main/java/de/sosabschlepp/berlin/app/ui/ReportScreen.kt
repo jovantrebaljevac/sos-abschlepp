@@ -149,7 +149,7 @@ fun ReportScreen(
     var vehicleColor by remember { mutableStateOf("") }
     var incidentAddress by remember { mutableStateOf("") }
     var incidentSpot by remember { mutableStateOf("") }
-    var phoneLocal by remember { mutableStateOf(LocationAndPhotoHelper.stripDePhonePrefix(state.reporterPhone)) }
+    var reporterPhoneInput by remember { mutableStateOf(LocationAndPhotoHelper.defaultPhoneOrSaved(state.reporterPhone)) }
     var geocodingBusy by remember { mutableStateOf(false) }
     var selectedReason by remember { mutableStateOf("Einfahrt / Hof blockiert") }
     var bezirkMenuOpen by remember { mutableStateOf(false) }
@@ -852,17 +852,14 @@ fun ReportScreen(
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
-                    value = phoneLocal,
+                    value = reporterPhoneInput,
                     onValueChange = {
-                        val stripped = LocationAndPhotoHelper.stripDePhonePrefix(it)
-                        phoneLocal = stripped
-                        state.updateReporterPhone(LocationAndPhotoHelper.formatDePhone(stripped))
+                        reporterPhoneInput = it
+                        val normalized = LocationAndPhotoHelper.normalizeEditablePhone(it)
+                        if (normalized.isNotEmpty()) state.updateReporterPhone(normalized)
                     },
-                    label = { Text(state.t("Telefon *", "Phone *")) },
-                    prefix = {
-                        Text("+49 ", color = AmberAccent, fontWeight = FontWeight.Bold)
-                    },
-                    placeholder = { Text("176 1234567") },
+                    label = { Text(state.t("Telefon (z. B. +49 / +41) *", "Phone (e.g. +49 / +41) *")) },
+                    placeholder = { Text("+49 176 1234567") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
@@ -882,7 +879,7 @@ fun ReportScreen(
                                 incidentSpot.isBlank() ||
                                 state.reporterName.isBlank() ||
                                 state.reporterEmail.isBlank() ||
-                                LocationAndPhotoHelper.formatDePhone(phoneLocal).isBlank()
+                                LocationAndPhotoHelper.normalizeEditablePhone(reporterPhoneInput).isBlank()
                             ) {
                                 errorMsg = state.t(
                                     "Bitte alle Pflichtfelder inkl. Kennzeichen, Adresse, Stellplatz, E-Mail & Telefon ausfüllen.",
@@ -1135,7 +1132,7 @@ fun ReportScreen(
                                     .filter { it.isNotEmpty() }
                                     .joinToString(" • ")
                                     .ifEmpty { "PKW" }
-                                val formattedPhone = LocationAndPhotoHelper.formatDePhone(phoneLocal)
+                                val formattedPhone = LocationAndPhotoHelper.normalizeEditablePhone(reporterPhoneInput)
                                 val req = CreateCaseRequest(
                                     streetAddress = incidentAddress,
                                     spotDescription = incidentSpot,

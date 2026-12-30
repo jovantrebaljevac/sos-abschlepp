@@ -88,7 +88,7 @@ fun AuthScreen(state: AppState) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var fullName by remember { mutableStateOf("") }
-    var phone by remember { mutableStateOf("") }
+    var phone by remember { mutableStateOf("+49 ") }
     var role by remember { mutableStateOf(ReporterRole.EIGENTUEMER) }
     var streetAddress by remember { mutableStateOf("") }
     var spotDescription by remember { mutableStateOf("") }
@@ -111,7 +111,7 @@ fun AuthScreen(state: AppState) {
     LaunchedEffect(Unit) {
         if (email.isEmpty()) email = state.reporterEmail
         if (fullName.isEmpty()) fullName = state.reporterName
-        if (phone.isEmpty()) phone = LocationAndPhotoHelper.stripDePhonePrefix(state.reporterPhone)
+        if (state.reporterPhone.isNotBlank()) phone = state.reporterPhone
         if (streetAddress.isEmpty()) streetAddress = state.streetAddress
         if (spotDescription.isEmpty()) spotDescription = state.spotDescription
     }
@@ -309,16 +309,9 @@ fun AuthScreen(state: AppState) {
                     )
                     OutlinedTextField(
                         value = phone,
-                        onValueChange = { phone = LocationAndPhotoHelper.stripDePhonePrefix(it) },
-                        label = { Text(state.t("Handynummer *", "Mobile Number *")) },
-                        prefix = {
-                            Text(
-                                "+49 ",
-                                color = AmberAccent,
-                                fontWeight = FontWeight.Bold
-                            )
-                        },
-                        placeholder = { Text("176 1234567") },
+                        onValueChange = { phone = it },
+                        label = { Text(state.t("Handynummer (z. B. +49 / +41) *", "Mobile Number (e.g. +49 / +41) *")) },
+                        placeholder = { Text("+49 176 1234567") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
@@ -412,7 +405,8 @@ fun AuthScreen(state: AppState) {
                         onClick = {
                             scope.launch {
                                 errorMsg = null
-                                if (fullName.isBlank() || email.isBlank() || phone.isBlank() ||
+                                val normalizedPhone = LocationAndPhotoHelper.normalizeEditablePhone(phone)
+                                if (fullName.isBlank() || email.isBlank() || normalizedPhone.isBlank() ||
                                     password.length < 6 || streetAddress.isBlank() || spotDescription.isBlank()
                                 ) {
                                     errorMsg = state.t(
@@ -436,7 +430,7 @@ fun AuthScreen(state: AppState) {
                                             email = email.trim(),
                                             password = password,
                                             reporterName = fullName.trim(),
-                                            reporterPhone = LocationAndPhotoHelper.formatDePhone(phone),
+                                            reporterPhone = normalizedPhone,
                                             reporterRole = role,
                                             streetAddress = streetAddress.trim(),
                                             spotDescription = spotDescription.trim(),

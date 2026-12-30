@@ -292,6 +292,11 @@ fun SettingsDialog(
                             fontSize = 12.sp
                         )
                     }
+                    Text(
+                        text = "SoS Abschlepp App • v1.1.0",
+                        color = TextMuted,
+                        fontSize = 11.sp
+                    )
                 }
             }
         }

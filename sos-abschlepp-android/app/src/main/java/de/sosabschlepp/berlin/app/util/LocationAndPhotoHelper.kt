@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
 import android.location.Geocoder
 import android.location.Location
 import android.location.LocationListener
@@ -25,12 +26,19 @@ import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
+import java.net.HttpURLConnection
+import java.net.URL
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
 import kotlin.coroutines.resume
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.floor
+import kotlin.math.ln
 import kotlin.math.max
+import kotlin.math.tan
 
 data class GpsReading(
     val lat: Double,
@@ -288,5 +296,67 @@ object LocationAndPhotoHelper {
         } ?: "Mitte"
 
         fullAddress to matchedBezirk
+    }
+
+    suspend fun loadMapPreviewBitmap(
+        lat: Double,
+        lng: Double,
+        zoom: Int = 16
+    ): Bitmap? = withContext(Dispatchers.IO) {
+        val n = (1 shl zoom).toDouble()
+        val xFloat = (lng + 180.0) / 360.0 * n
+        val latRad = Math.toRadians(lat)
+        val yFloat = (1.0 - ln(tan(latRad) + 1.0 / cos(latRad)) / PI) / 2.0 * n
+        val centerTileX = floor(xFloat).toInt()
+        val centerTileY = floor(yFloat).toInt()
+        val offsetX = ((xFloat - centerTileX) * 256.0).toInt()
+        val offsetY = ((yFloat - centerTileY) * 256.0).toInt()
+
+        val outW = 640
+        val outH = 340
+        val result = Bitmap.createBitmap(outW, outH, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(result)
+        canvas.drawColor(android.graphics.Color.rgb(15, 23, 42))
+
+        val startLeft = outW / 2 - (256 + offsetX)
+        val startTop = outH / 2 - (256 + offsetY)
+        var tilesLoaded = 0
+
+        for (dy in -1..1) {
+            for (dx in -1..1) {
+                val tx = centerTileX + dx
+                val ty = centerTileY + dy
+                val urls = listOf(
+                    "https://a.basemaps.cartocdn.com/rastertiles/voyager/$zoom/$tx/$ty.png",
+                    "https://tile.openstreetmap.org/$zoom/$tx/$ty.png"
+                )
+                var tileBmp: Bitmap? = null
+                for (tileUrl in urls) {
+                    tileBmp = runCatching {
+                        val conn = (URL(tileUrl).openConnection() as HttpURLConnection).apply {
+                            connectTimeout = 5000
+                            readTimeout = 5000
+                            setRequestProperty("User-Agent", "SoSAbschleppBerlin/1.2 (Android)")
+                        }
+                        try {
+                            if (conn.responseCode in 200..299) {
+                                conn.inputStream.use { BitmapFactory.decodeStream(it) }
+                            } else null
+                        } finally {
+                            conn.disconnect()
+                        }
+                    }.getOrNull()
+                    if (tileBmp != null) break
+                }
+                if (tileBmp != null) {
+                    val left = startLeft + (dx + 1) * 256f
+                    val top = startTop + (dy + 1) * 256f
+                    canvas.drawBitmap(tileBmp, left, top, null)
+                    tilesLoaded++
+                }
+            }
+        }
+
+        if (tilesLoaded > 0) result else null
     }
 }

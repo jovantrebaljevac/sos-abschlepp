@@ -1,12 +1,9 @@
 package de.sosabschlepp.berlin.app.ui
 
 import android.Manifest
-import android.annotation.SuppressLint
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
-import android.webkit.WebView
-import android.webkit.WebViewClient
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -22,6 +19,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -31,12 +29,12 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.MyLocation
-import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Refresh
@@ -81,7 +79,6 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.FileProvider
 import de.sosabschlepp.berlin.app.model.AppLang
 import de.sosabschlepp.berlin.app.model.BerlinBezirke
@@ -108,11 +105,6 @@ import de.sosabschlepp.berlin.app.util.LocationAndPhotoHelper
 import kotlinx.coroutines.launch
 import java.io.File
 import java.util.Locale
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.floor
-import kotlin.math.ln
-import kotlin.math.tan
 
 private enum class PickerSlot { CLOSEUP, WIDE_FRONT, WIDE_BACK, WIDE_LEFT, WIDE_RIGHT, DAMAGE }
 
@@ -499,7 +491,7 @@ fun ReportScreen(
                                 val geoUri = Uri.parse("geo:${mapLat},${mapLng}?q=${mapLat},${mapLng}(SoS+Abschlepp)")
                                 context.startActivity(Intent(Intent.ACTION_VIEW, geoUri))
                             }) {
-                                Icon(Icons.Filled.OpenInNew, contentDescription = null, tint = AmberAccent, modifier = Modifier.size(14.dp))
+                                Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, tint = AmberAccent, modifier = Modifier.size(14.dp))
                                 Text(" " + state.t("Karte", "Map"), color = AmberAccent, fontSize = 11.sp)
                             }
                             TextButton(onClick = { refreshGps() }) {
@@ -511,9 +503,13 @@ fun ReportScreen(
                     EmbeddedOsmMapPreview(
                         lat = mapLat,
                         lng = mapLng,
+                        onOpenExternalMap = {
+                            val geoUri = Uri.parse("geo:${mapLat},${mapLng}?q=${mapLat},${mapLng}(SoS+Abschlepp)")
+                            context.startActivity(Intent(Intent.ACTION_VIEW, geoUri))
+                        },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(165.dp)
+                            .height(170.dp)
                             .clip(RoundedCornerShape(10.dp))
                     )
                 }
@@ -1334,72 +1330,55 @@ private fun CompactEvidenceSlotCard(
     }
 }
 
-@SuppressLint("SetJavaScriptEnabled")
 @Composable
 private fun EmbeddedOsmMapPreview(
     lat: Double,
     lng: Double,
+    onOpenExternalMap: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val html = remember(lat, lng) {
-        val zoom = 16
-        val n = (1 shl zoom).toDouble()
-        val xFloat = (lng + 180.0) / 360.0 * n
-        val latRad = Math.toRadians(lat)
-        val yFloat = (1.0 - ln(tan(latRad) + 1.0 / cos(latRad)) / PI) / 2.0 * n
-        val tileX = floor(xFloat).toInt()
-        val tileY = floor(yFloat).toInt()
-        val offsetX = ((xFloat - tileX) * 256.0).toInt()
-        val offsetY = ((yFloat - tileY) * 256.0).toInt()
-        """
-        <!DOCTYPE html>
-        <html>
-        <head>
-          <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
-          <style>
-            html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#0b1120;}
-            #wrap{position:relative;width:100%;height:100%;overflow:hidden;}
-            #grid{position:absolute;width:768px;height:768px;left:calc(50% - ${256 + offsetX}px);top:calc(50% - ${256 + offsetY}px);display:grid;grid-template-columns:256px 256px 256px;}
-            #grid img{width:256px;height:256px;display:block;filter:brightness(0.88) contrast(1.06);}
-            #pin{position:absolute;left:50%;top:50%;transform:translate(-50%,-92%);z-index:5;pointer-events:none;filter:drop-shadow(0 3px 6px rgba(0,0,0,0.7));}
-          </style>
-        </head>
-        <body>
-          <div id="wrap">
-            <div id="grid">
-              <img src="https://tile.openstreetmap.org/$zoom/${tileX - 1}/${tileY - 1}.png"/>
-              <img src="https://tile.openstreetmap.org/$zoom/$tileX/${tileY - 1}.png"/>
-              <img src="https://tile.openstreetmap.org/$zoom/${tileX + 1}/${tileY - 1}.png"/>
-              <img src="https://tile.openstreetmap.org/$zoom/${tileX - 1}/$tileY.png"/>
-              <img src="https://tile.openstreetmap.org/$zoom/$tileX/$tileY.png"/>
-              <img src="https://tile.openstreetmap.org/$zoom/${tileX + 1}/$tileY.png"/>
-              <img src="https://tile.openstreetmap.org/$zoom/${tileX - 1}/${tileY + 1}.png"/>
-              <img src="https://tile.openstreetmap.org/$zoom/$tileX/${tileY + 1}.png"/>
-              <img src="https://tile.openstreetmap.org/$zoom/${tileX + 1}/${tileY + 1}.png"/>
-            </div>
-            <svg id="pin" width="34" height="44" viewBox="0 0 24 32" fill="none">
-              <path d="M12 0C5.37 0 0 5.37 0 12c0 8.5 12 20 12 20s12-11.5 12-20c0-6.63-5.37-12-12-12z" fill="#F59E0B" stroke="#0F172A" stroke-width="2"/>
-              <circle cx="12" cy="12" r="4.5" fill="#0F172A"/>
-            </svg>
-          </div>
-        </body>
-        </html>
-        """.trimIndent()
+    var mapBitmap by remember { mutableStateOf<Bitmap?>(null) }
+    var loadingMap by remember { mutableStateOf(true) }
+
+    LaunchedEffect(lat, lng) {
+        loadingMap = true
+        mapBitmap = LocationAndPhotoHelper.loadMapPreviewBitmap(lat, lng)
+        loadingMap = false
     }
 
-    AndroidView(
-        factory = { ctx ->
-            WebView(ctx).apply {
-                settings.javaScriptEnabled = false
-                settings.loadsImagesAutomatically = true
-                settings.userAgentString = "SoSAbschleppBerlinApp/1.0"
-                webViewClient = WebViewClient()
-                setBackgroundColor(android.graphics.Color.parseColor("#0B1120"))
-            }
-        },
-        update = { webView ->
-            webView.loadDataWithBaseURL("https://tile.openstreetmap.org", html, "text/html", "UTF-8", null)
-        },
+    Box(
         modifier = modifier
-    )
+            .background(Color(0xFF0F172A))
+            .clickable { onOpenExternalMap() },
+        contentAlignment = Alignment.Center
+    ) {
+        val bmp = mapBitmap
+        if (bmp != null) {
+            Image(
+                bitmap = bmp.asImageBitmap(),
+                contentDescription = "Standortkarte",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        } else if (loadingMap) {
+            ProgressIndicatorAlias(color = AmberAccent, strokeWidth = 2.dp, modifier = Modifier.size(26.dp))
+        } else {
+            Text(
+                text = "Google Maps",
+                color = AmberAccent,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+
+        // Centered Map Pin
+        Icon(
+            imageVector = Icons.Filled.LocationOn,
+            contentDescription = null,
+            tint = AmberAccent,
+            modifier = Modifier
+                .size(40.dp)
+                .offset(y = (-14).dp)
+        )
+    }
 }

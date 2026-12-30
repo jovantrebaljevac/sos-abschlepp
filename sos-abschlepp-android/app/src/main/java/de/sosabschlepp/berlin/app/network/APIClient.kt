@@ -118,6 +118,8 @@ class APIClient(private val baseUrl: String) {
             put("reporterPhone", req.reporterPhone)
             put("sendCopyToReporter", req.sendCopyToReporter)
             put("licensePlate", req.licensePlate)
+            if (req.vehicleModel.isNotBlank()) put("vehicleModel", req.vehicleModel)
+            if (req.vehicleColor.isNotBlank()) put("vehicleColor", req.vehicleColor)
             put("vehicleDescription", req.vehicleDescription)
             put("violationNotes", req.violationNotes)
             put("assignmentSignatureDataUrl", req.assignmentSignatureDataUrl)

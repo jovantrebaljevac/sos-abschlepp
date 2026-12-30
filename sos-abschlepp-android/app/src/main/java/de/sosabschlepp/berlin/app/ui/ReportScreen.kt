@@ -1,9 +1,12 @@
 package de.sosabschlepp.berlin.app.ui
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
+import android.webkit.WebView
+import android.webkit.WebViewClient
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -20,16 +23,20 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.CameraAlt
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.MyLocation
+import androidx.compose.material.icons.filled.OpenInNew
 import androidx.compose.material.icons.filled.PhotoLibrary
 import androidx.compose.material.icons.filled.PictureAsPdf
 import androidx.compose.material.icons.filled.Refresh
@@ -43,6 +50,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -51,6 +59,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.material3.CircularProgressIndicator as ProgressIndicatorAlias
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -63,11 +72,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.FileProvider
 import de.sosabschlepp.berlin.app.model.AppLang
 import de.sosabschlepp.berlin.app.model.BerlinBezirke
@@ -94,8 +108,13 @@ import de.sosabschlepp.berlin.app.util.LocationAndPhotoHelper
 import kotlinx.coroutines.launch
 import java.io.File
 import java.util.Locale
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.floor
+import kotlin.math.ln
+import kotlin.math.tan
 
-private enum class PickerSlot { CLOSEUP, WIDE, DAMAGE }
+private enum class PickerSlot { CLOSEUP, WIDE_FRONT, WIDE_BACK, WIDE_LEFT, WIDE_RIGHT, DAMAGE }
 
 private const val CONTRACT_TEXT_DE =
     "Abtretungserklärung (§ 398 BGB i. V. m. § 364 Abs. 1 BGB): Hiermit trete ich als berechtigter Besitzer/Eigentümer bzw. Bevollmächtigter meinen Schadensersatz- und Aufwendungsersatzanspruch (§§ 858, 859 BGB) gegen den Falschparker unwiderruflich an Erfüllung statt an SoS Abschlepp ab. Für den berechtigten Auftraggeber entstehen 0 € Kosten (auch bei Leerfahrt). Bei vorsätzlich falscher oder unberechtigter Meldung haftet der Auftraggeber gemäß § 5 AGB voll."
@@ -114,15 +133,24 @@ fun ReportScreen(
     var manualLng by remember { mutableStateOf("13.40500") }
 
     var closeupPhoto by remember { mutableStateOf<CapturedEvidence?>(null) }
-    var widePhoto by remember { mutableStateOf<CapturedEvidence?>(null) }
+    var wideFront by remember { mutableStateOf<CapturedEvidence?>(null) }
+    var wideBack by remember { mutableStateOf<CapturedEvidence?>(null) }
+    var wideLeft by remember { mutableStateOf<CapturedEvidence?>(null) }
+    var wideRight by remember { mutableStateOf<CapturedEvidence?>(null) }
     val damagePhotos = remember { mutableStateListOf<CapturedEvidence>() }
 
     var activeSlot by remember { mutableStateOf(PickerSlot.CLOSEUP) }
     var pendingCameraUri by remember { mutableStateOf<Uri?>(null) }
 
     var isForeignPlate by remember { mutableStateOf(false) }
-    var licensePlate by remember { mutableStateOf("") }
-    var vehicleDesc by remember { mutableStateOf("") }
+    var plateField by remember { mutableStateOf(TextFieldValue("")) }
+    val licensePlate = plateField.text
+    var vehicleModel by remember { mutableStateOf("") }
+    var vehicleColor by remember { mutableStateOf("") }
+    var incidentAddress by remember { mutableStateOf("") }
+    var incidentSpot by remember { mutableStateOf("") }
+    var phoneLocal by remember { mutableStateOf(LocationAndPhotoHelper.stripDePhonePrefix(state.reporterPhone)) }
+    var geocodingBusy by remember { mutableStateOf(false) }
     var selectedReason by remember { mutableStateOf("Einfahrt / Hof blockiert") }
     var bezirkMenuOpen by remember { mutableStateOf(false) }
 
@@ -137,12 +165,30 @@ fun ReportScreen(
     var completedReceipt by remember { mutableStateOf<CompletedCaseReceipt?>(null) }
     var generatedPdfFile by remember { mutableStateOf<File?>(null) }
 
+    fun locateCurrentAddress(force: Boolean = false) {
+        val lat = gps?.lat ?: manualLat.replace(",", ".").toDoubleOrNull() ?: 52.52
+        val lng = gps?.lng ?: manualLng.replace(",", ".").toDoubleOrNull() ?: 13.405
+        if (!force && incidentAddress.isNotBlank()) return
+        scope.launch {
+            geocodingBusy = true
+            val res = LocationAndPhotoHelper.reverseGeocodeBerlin(context, lat, lng)
+            if (res != null) {
+                incidentAddress = res.first
+                state.updateBezirk(res.second)
+            }
+            geocodingBusy = false
+        }
+    }
+
     fun refreshGps() {
         LocationAndPhotoHelper.requestBestLocation(context) { reading ->
             if (reading != null) {
                 gps = reading
                 manualLat = String.format(Locale.US, "%.5f", reading.lat)
                 manualLng = String.format(Locale.US, "%.5f", reading.lng)
+                if (incidentAddress.isBlank()) {
+                    locateCurrentAddress(force = true)
+                }
             }
         }
     }
@@ -170,7 +216,10 @@ fun ReportScreen(
         val acc = gps?.accuracyM
         val kind = when (activeSlot) {
             PickerSlot.CLOSEUP -> EvidencePhotoKind.PLATE_CLOSEUP
-            PickerSlot.WIDE -> EvidencePhotoKind.WIDE_CONTEXT
+            PickerSlot.WIDE_FRONT -> EvidencePhotoKind.WIDE_FRONT
+            PickerSlot.WIDE_BACK -> EvidencePhotoKind.WIDE_BACK
+            PickerSlot.WIDE_LEFT -> EvidencePhotoKind.WIDE_LEFT
+            PickerSlot.WIDE_RIGHT -> EvidencePhotoKind.WIDE_RIGHT
             PickerSlot.DAMAGE -> EvidencePhotoKind.DAMAGE_OPTIONAL
         }
         val ev = CapturedEvidence(
@@ -184,7 +233,10 @@ fun ReportScreen(
         )
         when (activeSlot) {
             PickerSlot.CLOSEUP -> closeupPhoto = ev
-            PickerSlot.WIDE -> widePhoto = ev
+            PickerSlot.WIDE_FRONT -> wideFront = ev
+            PickerSlot.WIDE_BACK -> wideBack = ev
+            PickerSlot.WIDE_LEFT -> wideLeft = ev
+            PickerSlot.WIDE_RIGHT -> wideRight = ev
             PickerSlot.DAMAGE -> if (damagePhotos.size < 2) damagePhotos.add(ev)
         }
         refreshGps()
@@ -329,10 +381,15 @@ fun ReportScreen(
                     completedReceipt = null
                     generatedPdfFile = null
                     closeupPhoto = null
-                    widePhoto = null
+                    wideFront = null
+                    wideBack = null
+                    wideLeft = null
+                    wideRight = null
                     damagePhotos.clear()
-                    licensePlate = ""
-                    vehicleDesc = ""
+                    plateField = TextFieldValue("")
+                    vehicleModel = ""
+                    vehicleColor = ""
+                    incidentSpot = ""
                     confirmedSignage = false
                     truthfulAccepted = false
                     strokes.clear()
@@ -361,8 +418,8 @@ fun ReportScreen(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             listOf(
-                1 to state.t("1. Fotos & GPS", "1. Photos & GPS"),
-                2 to state.t("2. Tablica / Ort", "2. Plate & Place"),
+                1 to state.t("1. Fotos & Karte", "1. Photos & Map"),
+                2 to state.t("2. Kennzeichen / Ort", "2. Plate & Place"),
                 3 to state.t("3. Signatur", "3. Sign & Send")
             ).forEach { (num, title) ->
                 val active = step == num
@@ -401,20 +458,23 @@ fun ReportScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
-                    state.t("Schritt 1: Beweisfotos & GPS", "Step 1: Evidence Photos & GPS"),
+                    state.t("Schritt 1: Beweisfotos & Standortkarte", "Step 1: Evidence Photos & Map"),
                     color = Color.White,
                     fontWeight = FontWeight.Bold,
                     fontSize = 17.sp
                 )
 
-                // GPS Box
+                val mapLat = gps?.lat ?: manualLat.replace(",", ".").toDoubleOrNull() ?: 52.52
+                val mapLng = gps?.lng ?: manualLng.replace(",", ".").toDoubleOrNull() ?: 13.405
+
+                // Map Card without raw coordinates
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(12.dp))
                         .background(NavySurface)
-                        .padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                        .padding(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -422,40 +482,40 @@ fun ReportScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Filled.LocationOn, contentDescription = null, tint = EmeraldGreen)
+                            Icon(Icons.Filled.LocationOn, contentDescription = null, tint = if (gps != null) EmeraldGreen else AmberAccent)
                             Text(
-                                text = gps?.let {
-                                    String.format(Locale.US, " GPS: %.5f, %.5f", it.lat, it.lng)
-                                } ?: state.t(" GPS Fallback aktiv (prüfen)", " GPS Fallback active"),
+                                text = if (gps != null) {
+                                    state.t(" Standort auf Karte erfasst", " Location pinned on map")
+                                } else {
+                                    state.t(" Standortkarte (wird geortet…)", " Location map (locating…)")
+                                },
                                 color = if (gps != null) EmeraldGreen else AmberAccent,
-                                fontFamily = FontFamily.Monospace,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold
                             )
                         }
-                        TextButton(onClick = { refreshGps() }) {
-                            Text(state.t("Aktualisieren", "Refresh"), color = AmberAccent, fontSize = 11.sp)
+                        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                            TextButton(onClick = {
+                                val geoUri = Uri.parse("geo:${mapLat},${mapLng}?q=${mapLat},${mapLng}(SoS+Abschlepp)")
+                                context.startActivity(Intent(Intent.ACTION_VIEW, geoUri))
+                            }) {
+                                Icon(Icons.Filled.OpenInNew, contentDescription = null, tint = AmberAccent, modifier = Modifier.size(14.dp))
+                                Text(" " + state.t("Karte", "Map"), color = AmberAccent, fontSize = 11.sp)
+                            }
+                            TextButton(onClick = { refreshGps() }) {
+                                Text(state.t("Orten", "Locate"), color = AmberAccent, fontSize = 11.sp)
+                            }
                         }
                     }
 
-                    if (gps == null) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            OutlinedTextField(
-                                value = manualLat,
-                                onValueChange = { manualLat = it },
-                                label = { Text("Lat") },
-                                singleLine = true,
-                                modifier = Modifier.weight(1f)
-                            )
-                            OutlinedTextField(
-                                value = manualLng,
-                                onValueChange = { manualLng = it },
-                                label = { Text("Lng") },
-                                singleLine = true,
-                                modifier = Modifier.weight(1f)
-                            )
-                        }
-                    }
+                    EmbeddedOsmMapPreview(
+                        lat = mapLat,
+                        lng = mapLng,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(165.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                    )
                 }
 
                 EvidenceSlotCard(
@@ -466,13 +526,53 @@ fun ReportScreen(
                     state = state
                 )
 
-                EvidenceSlotCard(
-                    title = state.t("2. Umgebung (Parklinien / Schild) *", "2. Wide View (Lines / Warning Sign) *"),
-                    evidence = widePhoto,
-                    onCamera = { launchCameraFor(PickerSlot.WIDE) },
-                    onGallery = { launchGalleryFor(PickerSlot.WIDE) },
-                    state = state
+                Text(
+                    state.t(
+                        "2. Fahrzeug & Beschilderung (4 Pflichtfotos: Vorne, Hinten, Links, Rechts) *",
+                        "2. Vehicle & Signage (4 Mandatory Photos: Front, Back, Left, Right) *"
+                    ),
+                    color = Color.White,
+                    fontWeight = FontWeight.SemiBold,
+                    fontSize = 13.sp
                 )
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    CompactEvidenceSlotCard(
+                        title = state.t("Vorne & Schild *", "Front & Sign *"),
+                        evidence = wideFront,
+                        onCamera = { launchCameraFor(PickerSlot.WIDE_FRONT) },
+                        onGallery = { launchGalleryFor(PickerSlot.WIDE_FRONT) },
+                        state = state,
+                        modifier = Modifier.weight(1f)
+                    )
+                    CompactEvidenceSlotCard(
+                        title = state.t("Hinten & Linien *", "Back & Lines *"),
+                        evidence = wideBack,
+                        onCamera = { launchCameraFor(PickerSlot.WIDE_BACK) },
+                        onGallery = { launchGalleryFor(PickerSlot.WIDE_BACK) },
+                        state = state,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    CompactEvidenceSlotCard(
+                        title = state.t("Links (Seite) *", "Left Side *"),
+                        evidence = wideLeft,
+                        onCamera = { launchCameraFor(PickerSlot.WIDE_LEFT) },
+                        onGallery = { launchGalleryFor(PickerSlot.WIDE_LEFT) },
+                        state = state,
+                        modifier = Modifier.weight(1f)
+                    )
+                    CompactEvidenceSlotCard(
+                        title = state.t("Rechts (Seite) *", "Right Side *"),
+                        evidence = wideRight,
+                        onCamera = { launchCameraFor(PickerSlot.WIDE_RIGHT) },
+                        onGallery = { launchGalleryFor(PickerSlot.WIDE_RIGHT) },
+                        state = state,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
 
                 Text(
                     state.t("Optional: Zusatz-/Schadensfotos (${damagePhotos.size}/2)", "Optional: Extra/Damage Photos (${damagePhotos.size}/2)"),
@@ -503,12 +603,15 @@ fun ReportScreen(
                 Button(
                     onClick = {
                         errorMsg = null
-                        if (closeupPhoto == null || widePhoto == null) {
+                        if (closeupPhoto == null || wideFront == null || wideBack == null || wideLeft == null || wideRight == null) {
                             errorMsg = state.t(
-                                "Bitte mindestens 2 Pflichtfotos (Nahaufnahme + Umgebung) aufnehmen.",
-                                "Please capture at least 2 required photos (close-up + wide view)."
+                                "Bitte Nahaufnahme sowie alle 4 Umgebungsfotos (Vorne, Hinten, Links, Rechts) aufnehmen.",
+                                "Please capture close-up plus all 4 angle photos (Front, Back, Left, Right)."
                             )
                             return@Button
+                        }
+                        if (incidentAddress.isBlank()) {
+                            locateCurrentAddress(force = true)
                         }
                         step = 2
                     },
@@ -567,13 +670,17 @@ fun ReportScreen(
                     }
 
                     BasicTextField(
-                        value = licensePlate,
-                        onValueChange = { raw ->
-                            licensePlate = if (isForeignPlate) {
-                                raw.uppercase()
+                        value = plateField,
+                        onValueChange = { next ->
+                            val formatted = if (isForeignPlate) {
+                                next.text.uppercase()
                             } else {
-                                raw.uppercase().replace(" ", "-").replace("--", "-")
+                                LocationAndPhotoHelper.formatGermanPlateInput(next.text, plateField.text)
                             }
+                            plateField = TextFieldValue(
+                                text = formatted,
+                                selection = TextRange(formatted.length)
+                            )
                         },
                         singleLine = true,
                         textStyle = TextStyle(
@@ -606,7 +713,7 @@ fun ReportScreen(
 
                 TextButton(onClick = {
                     isForeignPlate = !isForeignPlate
-                    licensePlate = ""
+                    plateField = TextFieldValue("")
                 }) {
                     Icon(Icons.Filled.Refresh, contentDescription = null, tint = AmberAccent)
                     Text(
@@ -616,14 +723,24 @@ fun ReportScreen(
                     )
                 }
 
-                OutlinedTextField(
-                    value = vehicleDesc,
-                    onValueChange = { vehicleDesc = it },
-                    label = { Text(state.t("Fahrzeugmodell / Farbe", "Vehicle Model / Color")) },
-                    placeholder = { Text("z. B. VW Golf, Schwarz") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    OutlinedTextField(
+                        value = vehicleModel,
+                        onValueChange = { vehicleModel = it },
+                        label = { Text(state.t("Fahrzeugmodell", "Vehicle Model")) },
+                        placeholder = { Text("VW Golf") },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    OutlinedTextField(
+                        value = vehicleColor,
+                        onValueChange = { vehicleColor = it },
+                        label = { Text(state.t("Farbe", "Color")) },
+                        placeholder = { Text("Schwarz") },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
 
                 Text(state.t("Grund der Meldung", "Reason"), color = TextMuted, fontSize = 12.sp)
                 presets.forEach { reason ->
@@ -639,16 +756,25 @@ fun ReportScreen(
                 }
 
                 OutlinedTextField(
-                    value = state.streetAddress,
-                    onValueChange = { state.updateStreetAddress(it) },
+                    value = incidentAddress,
+                    onValueChange = { incidentAddress = it },
                     label = { Text(state.t("Adresse in Berlin *", "Berlin Street Address *")) },
+                    trailingIcon = {
+                        IconButton(onClick = { locateCurrentAddress(force = true) }) {
+                            if (geocodingBusy) {
+                                ProgressIndicatorAlias(modifier = Modifier.size(18.dp), strokeWidth = 2.dp, color = AmberAccent)
+                            } else {
+                                Icon(Icons.Filled.MyLocation, contentDescription = "Locate Address", tint = AmberAccent)
+                            }
+                        }
+                    },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
-                    value = state.spotDescription,
-                    onValueChange = { state.updateSpotDescription(it) },
-                    label = { Text(state.t("Stellplatz / Ort *", "Parking Spot / Location *")) },
+                    value = incidentSpot,
+                    onValueChange = { incidentSpot = it },
+                    label = { Text(state.t("Stellplatz / Ort (z. B. Garage Nr. 4) *", "Parking Spot / Location *")) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -677,17 +803,36 @@ fun ReportScreen(
                 }
 
                 Text(state.t("Status / Berechtigung *", "Reporter Role *"), color = TextMuted, fontSize = 12.sp)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
                     ReporterRole.entries.forEach { r ->
-                        FilterChip(
-                            selected = state.reporterRole == r,
-                            onClick = { state.updateReporterRole(r) },
-                            label = { Text(r.label(state), fontSize = 11.sp) },
-                            colors = FilterChipDefaults.filterChipColors(
-                                selectedContainerColor = AmberAccent,
-                                selectedLabelColor = Color.Black
+                        val selected = state.reporterRole == r
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(10.dp))
+                                .background(if (selected) AmberAccent else Color.Transparent)
+                                .border(
+                                    1.dp,
+                                    if (selected) AmberAccent else Color(0xFF475569),
+                                    RoundedCornerShape(10.dp)
+                                )
+                                .clickable { state.updateReporterRole(r) }
+                                .padding(vertical = 10.dp, horizontal = 4.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = r.label(state),
+                                color = if (selected) Color.Black else Color.White,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis
                             )
-                        )
+                        }
                     }
                 }
 
@@ -702,13 +847,23 @@ fun ReportScreen(
                     value = state.reporterEmail,
                     onValueChange = { state.updateReporterEmail(it) },
                     label = { Text(state.t("Ihre E-Mail *", "Your Email *")) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
-                    value = state.reporterPhone,
-                    onValueChange = { state.updateReporterPhone(it) },
+                    value = phoneLocal,
+                    onValueChange = {
+                        val stripped = LocationAndPhotoHelper.stripDePhonePrefix(it)
+                        phoneLocal = stripped
+                        state.updateReporterPhone(LocationAndPhotoHelper.formatDePhone(stripped))
+                    },
                     label = { Text(state.t("Telefon *", "Phone *")) },
+                    prefix = {
+                        Text("+49 ", color = AmberAccent, fontWeight = FontWeight.Bold)
+                    },
+                    placeholder = { Text("176 1234567") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -723,15 +878,15 @@ fun ReportScreen(
                         onClick = {
                             errorMsg = null
                             if (licensePlate.isBlank() ||
-                                state.streetAddress.isBlank() ||
-                                state.spotDescription.isBlank() ||
+                                incidentAddress.isBlank() ||
+                                incidentSpot.isBlank() ||
                                 state.reporterName.isBlank() ||
                                 state.reporterEmail.isBlank() ||
-                                state.reporterPhone.isBlank()
+                                LocationAndPhotoHelper.formatDePhone(phoneLocal).isBlank()
                             ) {
                                 errorMsg = state.t(
-                                    "Bitte alle Pflichtfelder inkl. Kennzeichen, Adresse, E-Mail & Telefon ausfüllen.",
-                                    "Please fill all required fields including plate, address, email & phone."
+                                    "Bitte alle Pflichtfelder inkl. Kennzeichen, Adresse, Stellplatz, E-Mail & Telefon ausfüllen.",
+                                    "Please fill all required fields including plate, address, spot, email & phone."
                                 )
                                 return@Button
                             }
@@ -762,6 +917,10 @@ fun ReportScreen(
                     fontSize = 17.sp
                 )
 
+                val summaryVehicle = listOf(vehicleModel.trim(), vehicleColor.trim())
+                    .filter { it.isNotEmpty() }
+                    .joinToString(" • ")
+                    .ifEmpty { "PKW" }
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -771,13 +930,13 @@ fun ReportScreen(
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        "${licensePlate.uppercase()} • ${vehicleDesc.ifBlank { "PKW" }}",
+                        "${licensePlate.uppercase()} • $summaryVehicle",
                         color = AmberAccent,
                         fontWeight = FontWeight.Bold,
                         fontFamily = FontFamily.Monospace
                     )
                     Text(
-                        "${state.streetAddress} (${state.spotDescription}, Berlin-${state.bezirk})",
+                        "$incidentAddress ($incidentSpot, Berlin-${state.bezirk})",
                         color = Color.White,
                         fontSize = 12.sp
                     )
@@ -902,8 +1061,11 @@ fun ReportScreen(
                             scope.launch {
                                 errorMsg = null
                                 val closeup = closeupPhoto
-                                val wide = widePhoto
-                                if (closeup == null || wide == null) {
+                                val wf = wideFront
+                                val wb = wideBack
+                                val wl = wideLeft
+                                val wr = wideRight
+                                if (closeup == null || wf == null || wb == null || wl == null || wr == null) {
                                     step = 1
                                     return@launch
                                 }
@@ -927,7 +1089,7 @@ fun ReportScreen(
                                 val fLat = gps?.lat ?: manualLat.replace(",", ".").toDoubleOrNull() ?: 52.52
                                 val fLng = gps?.lng ?: manualLng.replace(",", ".").toDoubleOrNull() ?: 13.405
 
-                                val allItems = listOf(closeup, wide) + damagePhotos
+                                val allItems = listOf(closeup, wf, wb, wl, wr) + damagePhotos
                                 val encoded = mutableListOf<String>()
                                 val meta = mutableListOf<PhotoMetadataPayload>()
                                 val pdfItems = mutableListOf<PdfPhotoItem>()
@@ -962,24 +1124,31 @@ fun ReportScreen(
                                     }
                                 }
 
-                                if (encoded.size < 2) {
+                                if (encoded.size < 5) {
                                     errorMsg = state.t("Fehler bei der Fotoverarbeitung.", "Photo processing failed.")
                                     return@launch
                                 }
 
                                 submitting = true
                                 val nowMillis = System.currentTimeMillis()
+                                val combinedVehicle = listOf(vehicleModel.trim(), vehicleColor.trim())
+                                    .filter { it.isNotEmpty() }
+                                    .joinToString(" • ")
+                                    .ifEmpty { "PKW" }
+                                val formattedPhone = LocationAndPhotoHelper.formatDePhone(phoneLocal)
                                 val req = CreateCaseRequest(
-                                    streetAddress = state.streetAddress,
-                                    spotDescription = state.spotDescription,
+                                    streetAddress = incidentAddress,
+                                    spotDescription = incidentSpot,
                                     bezirk = state.bezirk,
                                     reporterRole = state.reporterRole,
                                     reporterName = state.reporterName,
                                     reporterEmail = state.reporterEmail,
-                                    reporterPhone = state.reporterPhone,
+                                    reporterPhone = formattedPhone,
                                     sendCopyToReporter = sendCopyToReporter,
                                     licensePlate = licensePlate.uppercase(),
-                                    vehicleDescription = vehicleDesc.trim().ifEmpty { "PKW" },
+                                    vehicleModel = vehicleModel.trim(),
+                                    vehicleColor = vehicleColor.trim(),
+                                    vehicleDescription = combinedVehicle,
                                     violationNotes = selectedReason,
                                     assignmentSignatureDataUrl = sigDataUrl,
                                     signedAt = LocationAndPhotoHelper.formatIsoUtc(nowMillis),
@@ -999,14 +1168,14 @@ fun ReportScreen(
                                     val receipt = CompletedCaseReceipt(
                                         caseNumber = created.caseNumber,
                                         licensePlate = licensePlate.uppercase(),
-                                        vehicleDescription = vehicleDesc.trim().ifEmpty { "PKW" },
-                                        streetAddress = state.streetAddress,
-                                        spotDescription = state.spotDescription,
+                                        vehicleDescription = combinedVehicle,
+                                        streetAddress = incidentAddress,
+                                        spotDescription = incidentSpot,
                                         bezirk = state.bezirk,
                                         reporterRoleLabel = state.reporterRole.label(state),
                                         reporterName = state.reporterName,
                                         reporterEmail = state.reporterEmail,
-                                        reporterPhone = state.reporterPhone,
+                                        reporterPhone = formattedPhone,
                                         contractText = CONTRACT_TEXT_DE,
                                         auditLog = created.auditLog,
                                         signatureDataUrl = sigDataUrl,
@@ -1070,7 +1239,10 @@ private fun EvidenceSlotCard(
                     .clip(RoundedCornerShape(10.dp))
             )
             Text(
-                text = "GPS: ${evidence.gpsLat?.let { String.format(Locale.US, "%.5f", it) } ?: "-"}, ${evidence.gpsLng?.let { String.format(Locale.US, "%.5f", it) } ?: "-"} • ${LocationAndPhotoHelper.formatDeDateTime(evidence.capturedAtMillis)}",
+                text = state.t(
+                    "Standort & Zeitstempel ✓ • ${LocationAndPhotoHelper.formatDeDateTime(evidence.capturedAtMillis)}",
+                    "Location & timestamp ✓ • ${LocationAndPhotoHelper.formatDeDateTime(evidence.capturedAtMillis)}"
+                ),
                 color = EmeraldGreen,
                 fontFamily = FontFamily.Monospace,
                 fontSize = 10.sp
@@ -1095,4 +1267,142 @@ private fun EvidenceSlotCard(
             }
         }
     }
+}
+
+@Composable
+private fun CompactEvidenceSlotCard(
+    title: String,
+    evidence: CapturedEvidence?,
+    onCamera: () -> Unit,
+    onGallery: () -> Unit,
+    state: AppState,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(12.dp))
+            .background(NavySurface)
+            .border(
+                1.dp,
+                if (evidence != null) EmeraldGreen.copy(alpha = 0.45f) else Color.Transparent,
+                RoundedCornerShape(12.dp)
+            )
+            .padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(
+            title,
+            color = Color.White,
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 11.sp,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+
+        if (evidence != null) {
+            Image(
+                bitmap = evidence.bitmap.asImageBitmap(),
+                contentDescription = title,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(82.dp)
+                    .clip(RoundedCornerShape(8.dp))
+            )
+            Text(
+                text = state.t("Standort & Zeit ✓", "Pinned & timed ✓"),
+                color = EmeraldGreen,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold
+            )
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.fillMaxWidth()) {
+            Button(
+                onClick = onCamera,
+                colors = ButtonDefaults.buttonColors(containerColor = AmberAccent, contentColor = Color.Black),
+                modifier = Modifier.weight(1f).height(34.dp),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 0.dp)
+            ) {
+                Text(state.t("Foto", "Cam"), fontSize = 11.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+            }
+            OutlinedButton(
+                onClick = onGallery,
+                modifier = Modifier.weight(1f).height(34.dp),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 4.dp, vertical = 0.dp)
+            ) {
+                Text(state.t("Galerie", "File"), fontSize = 11.sp, maxLines = 1)
+            }
+        }
+    }
+}
+
+@SuppressLint("SetJavaScriptEnabled")
+@Composable
+private fun EmbeddedOsmMapPreview(
+    lat: Double,
+    lng: Double,
+    modifier: Modifier = Modifier
+) {
+    val html = remember(lat, lng) {
+        val zoom = 16
+        val n = (1 shl zoom).toDouble()
+        val xFloat = (lng + 180.0) / 360.0 * n
+        val latRad = Math.toRadians(lat)
+        val yFloat = (1.0 - ln(tan(latRad) + 1.0 / cos(latRad)) / PI) / 2.0 * n
+        val tileX = floor(xFloat).toInt()
+        val tileY = floor(yFloat).toInt()
+        val offsetX = ((xFloat - tileX) * 256.0).toInt()
+        val offsetY = ((yFloat - tileY) * 256.0).toInt()
+        """
+        <!DOCTYPE html>
+        <html>
+        <head>
+          <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+          <style>
+            html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#0b1120;}
+            #wrap{position:relative;width:100%;height:100%;overflow:hidden;}
+            #grid{position:absolute;width:768px;height:768px;left:calc(50% - ${256 + offsetX}px);top:calc(50% - ${256 + offsetY}px);display:grid;grid-template-columns:256px 256px 256px;}
+            #grid img{width:256px;height:256px;display:block;filter:brightness(0.88) contrast(1.06);}
+            #pin{position:absolute;left:50%;top:50%;transform:translate(-50%,-92%);z-index:5;pointer-events:none;filter:drop-shadow(0 3px 6px rgba(0,0,0,0.7));}
+          </style>
+        </head>
+        <body>
+          <div id="wrap">
+            <div id="grid">
+              <img src="https://tile.openstreetmap.org/$zoom/${tileX - 1}/${tileY - 1}.png"/>
+              <img src="https://tile.openstreetmap.org/$zoom/$tileX/${tileY - 1}.png"/>
+              <img src="https://tile.openstreetmap.org/$zoom/${tileX + 1}/${tileY - 1}.png"/>
+              <img src="https://tile.openstreetmap.org/$zoom/${tileX - 1}/$tileY.png"/>
+              <img src="https://tile.openstreetmap.org/$zoom/$tileX/$tileY.png"/>
+              <img src="https://tile.openstreetmap.org/$zoom/${tileX + 1}/$tileY.png"/>
+              <img src="https://tile.openstreetmap.org/$zoom/${tileX - 1}/${tileY + 1}.png"/>
+              <img src="https://tile.openstreetmap.org/$zoom/$tileX/${tileY + 1}.png"/>
+              <img src="https://tile.openstreetmap.org/$zoom/${tileX + 1}/${tileY + 1}.png"/>
+            </div>
+            <svg id="pin" width="34" height="44" viewBox="0 0 24 32" fill="none">
+              <path d="M12 0C5.37 0 0 5.37 0 12c0 8.5 12 20 12 20s12-11.5 12-20c0-6.63-5.37-12-12-12z" fill="#F59E0B" stroke="#0F172A" stroke-width="2"/>
+              <circle cx="12" cy="12" r="4.5" fill="#0F172A"/>
+            </svg>
+          </div>
+        </body>
+        </html>
+        """.trimIndent()
+    }
+
+    AndroidView(
+        factory = { ctx ->
+            WebView(ctx).apply {
+                settings.javaScriptEnabled = false
+                settings.loadsImagesAutomatically = true
+                settings.userAgentString = "SoSAbschleppBerlinApp/1.0"
+                webViewClient = WebViewClient()
+                setBackgroundColor(android.graphics.Color.parseColor("#0B1120"))
+            }
+        },
+        update = { webView ->
+            webView.loadDataWithBaseURL("https://tile.openstreetmap.org", html, "text/html", "UTF-8", null)
+        },
+        modifier = modifier
+    )
 }

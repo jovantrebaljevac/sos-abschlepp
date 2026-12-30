@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.location.Geocoder
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
@@ -17,6 +18,10 @@ import android.os.Looper
 import android.util.Base64
 import androidx.core.content.ContextCompat
 import androidx.exifinterface.media.ExifInterface
+import de.sosabschlepp.berlin.app.model.BerlinBezirke
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
@@ -24,6 +29,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import kotlin.coroutines.resume
 import kotlin.math.max
 
 data class GpsReading(
@@ -122,7 +128,7 @@ object LocationAndPhotoHelper {
         }
     }
 
-    fun decodeScaledBitmap(context: Context, uri: Uri, maxDim: Int = 1280): Bitmap? {
+    fun decodeScaledBitmap(context: Context, uri: Uri, maxDim: Int = 960): Bitmap? {
         return runCatching {
             val raw = context.contentResolver.openInputStream(uri)?.use {
                 BitmapFactory.decodeStream(it)
@@ -148,7 +154,7 @@ object LocationAndPhotoHelper {
         timestampMillis: Long
     ): String? {
         return runCatching {
-            val maxDim = 1280f
+            val maxDim = 960f
             val scale = max(bitmap.width, bitmap.height) / maxDim
             val target = if (scale > 1f) {
                 Bitmap.createScaledBitmap(
@@ -164,7 +170,7 @@ object LocationAndPhotoHelper {
             val tmpFile = File.createTempFile("sos_ev_", ".jpg", context.cacheDir)
             try {
                 FileOutputStream(tmpFile).use { fos ->
-                    target.compress(Bitmap.CompressFormat.JPEG, 78, fos)
+                    target.compress(Bitmap.CompressFormat.JPEG, 68, fos)
                 }
 
                 val exif = ExifInterface(tmpFile.absolutePath)
@@ -208,5 +214,76 @@ object LocationAndPhotoHelper {
         return SimpleDateFormat("dd.MM.yyyy", Locale.GERMANY).apply {
             timeZone = TimeZone.getTimeZone("Europe/Berlin")
         }.format(Date(millis))
+    }
+
+    fun stripDePhonePrefix(raw: String): String {
+        return raw.trim().replace(Regex("^(?:\\+49|0049)\\s*"), "")
+    }
+
+    fun formatDePhone(localInput: String): String {
+        val cleaned = localInput.replace(Regex("[^0-9\\s-]"), "").trim().replace(Regex("^0+"), "")
+        return if (cleaned.isNotEmpty()) "+49 $cleaned" else ""
+    }
+
+    fun formatGermanPlateInput(raw: String, prev: String = ""): String {
+        var cleaned = raw.uppercase()
+            .replace(Regex("\\s+"), "-")
+            .replace(Regex("[^A-ZÄÖÜ0-9-]"), "")
+            .replace(Regex("-{2,}"), "-")
+        if (cleaned.length > prev.length) {
+            cleaned = cleaned.replace(
+                Regex("^([A-ZÄÖÜ]{1,3}-[A-ZÄÖÜ]{1,2})(\\d)"),
+                "$1-$2"
+            )
+        }
+        return cleaned
+    }
+
+    suspend fun reverseGeocodeBerlin(
+        context: Context,
+        lat: Double,
+        lng: Double
+    ): Pair<String, String>? = withContext(Dispatchers.IO) {
+        if (!Geocoder.isPresent()) return@withContext null
+        val geocoder = Geocoder(context, Locale.GERMANY)
+        val addr = runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                suspendCancellableCoroutine { cont ->
+                    geocoder.getFromLocation(lat, lng, 1) { list ->
+                        cont.resume(list.firstOrNull())
+                    }
+                }
+            } else {
+                @Suppress("DEPRECATION")
+                geocoder.getFromLocation(lat, lng, 1)?.firstOrNull()
+            }
+        }.getOrNull() ?: return@withContext null
+
+        val street = listOfNotNull(addr.thoroughfare, addr.subThoroughfare)
+            .joinToString(" ")
+            .trim()
+        val cityPart = listOfNotNull(addr.postalCode, addr.locality ?: "Berlin")
+            .joinToString(" ")
+            .trim()
+        val fullAddress = listOf(street, cityPart)
+            .filter { it.isNotBlank() }
+            .joinToString(", ")
+            .ifBlank { addr.getAddressLine(0) ?: "" }
+            .trim()
+
+        if (fullAddress.isBlank()) return@withContext null
+
+        val searchHaystack = listOfNotNull(addr.subLocality, addr.subAdminArea, addr.getAddressLine(0))
+            .joinToString(" ")
+            .lowercase(Locale.GERMANY)
+        val matchedBezirk = BerlinBezirke.all.firstOrNull { b ->
+            searchHaystack.contains(b.lowercase(Locale.GERMANY))
+        } ?: BerlinBezirke.all.firstOrNull { b ->
+            b.lowercase(Locale.GERMANY).split("-").any { part ->
+                part.length > 3 && searchHaystack.contains(part)
+            }
+        } ?: "Mitte"
+
+        fullAddress to matchedBezirk
     }
 }

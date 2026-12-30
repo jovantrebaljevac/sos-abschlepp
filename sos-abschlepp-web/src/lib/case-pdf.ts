@@ -59,7 +59,8 @@ export async function downloadCaseConfirmationPdf(report: CaseReport): Promise<v
   const roleLabels: Record<string, string> = {
     eigentuemer: "Eigentümer",
     mieter: "Mieter / Pächter",
-    hausverwaltung: "Hausverwaltung / Bevollmächtigter",
+    hausverwaltung: "Betreiber / Bevollmächtigter",
+    betreiber: "Betreiber / Bevollmächtigter",
   };
 
   const logoDataUrl = await loadLogoDataUrl();
@@ -327,12 +328,17 @@ export async function downloadCaseConfirmationPdf(report: CaseReport): Promise<v
       }
 
       const x = margin + col * (cardW + 5);
+      const kindLabels: Record<string, string> = {
+        plate_closeup: "1. Nahaufnahme Fahrzeug & Kennzeichen",
+        wide_front: "2. Vorne (Fahrzeug & Beschilderung)",
+        wide_back: "3. Hinten (Fahrzeug & Parklinien)",
+        wide_left: "4. Links (Fahrzeugseite)",
+        wide_right: "5. Rechts (Fahrzeugseite & Umgebung)",
+        wide_context: "2. Weitwinkel (Stellplatz / Beschilderung)",
+        damage_optional: `${idx + 1}. Zusatzfoto / Vorschäden`,
+      };
       const kindLabel =
-        photo.kind === "plate_closeup"
-          ? "1. Nahaufnahme Fahrzeug & Kennzeichen"
-          : photo.kind === "wide_context"
-          ? "2. Weitwinkel (Stellplatz / Beschilderung)"
-          : `${idx + 1}. Zusatzfoto / Vorschäden`;
+        kindLabels[photo.kind] ?? `${idx + 1}. Beweisfoto`;
 
       doc.setFillColor(248, 250, 252);
       doc.setDrawColor(203, 213, 225);

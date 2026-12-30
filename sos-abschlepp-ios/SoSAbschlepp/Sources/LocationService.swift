@@ -68,4 +68,34 @@ final class LocationService: NSObject, CLLocationManagerDelegate {
             self.errorMessage = error.localizedDescription
         }
     }
+
+    func reverseGeocodeBerlin(lat: Double, lng: Double) async -> (address: String, bezirk: String)? {
+        let loc = CLLocation(latitude: lat, longitude: lng)
+        guard let placemark = try? await CLGeocoder().reverseGeocodeLocation(loc).first else {
+            return nil
+        }
+        let street = [placemark.thoroughfare, placemark.subThoroughfare]
+            .compactMap { $0 }
+            .joined(separator: " ")
+            .trimmingCharacters(in: .whitespaces)
+        let city = [placemark.postalCode, placemark.locality ?? "Berlin"]
+            .compactMap { $0 }
+            .joined(separator: " ")
+            .trimmingCharacters(in: .whitespaces)
+        let full = [street, city].filter { !$0.isEmpty }.joined(separator: ", ")
+        guard !full.isEmpty else { return nil }
+
+        let haystack = [placemark.subLocality, placemark.subAdministrativeArea, full]
+            .compactMap { $0 }
+            .joined(separator: " ")
+            .lowercased()
+        let matched = BerlinBezirke.all.first { b in
+            haystack.contains(b.lowercased())
+        } ?? BerlinBezirke.all.first { b in
+            b.lowercased().split(separator: "-").contains { part in
+                part.count > 3 && haystack.contains(String(part))
+            }
+        } ?? "Mitte"
+        return (full, matched)
+    }
 }

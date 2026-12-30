@@ -34,7 +34,7 @@ export default function B2BPage() {
           companyName,
           contactName,
           email,
-          phone,
+          phone: phone.trim() ? `+49 ${phone.replace(/^\s*(?:\+49|0049)\s*/, "").trim().replace(/^0+/, "")}` : "",
           type,
           estimatedSpots,
           bezirk,
@@ -194,7 +194,7 @@ export default function B2BPage() {
                     className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-2.5 text-sm text-white outline-none focus:border-amber-500"
                   >
                     <option value="hausverwaltung">
-                      {t("Hausverwaltung / WEG", "Property Management / HOA")}
+                      {t("Betreiber / Verwaltung / WEG", "Operator / Property Management")}
                     </option>
                     <option value="commercial">
                       {t("Gewerbe / Handel / Praxis", "Commercial / Retail / Clinic")}
@@ -224,12 +224,19 @@ export default function B2BPage() {
                   <label className="block text-xs font-semibold text-slate-300">
                     {t("Telefon", "Phone")}
                   </label>
-                  <input
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
-                    placeholder="+49 30 ..."
-                    className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-4 py-2.5 text-sm text-white outline-none focus:border-amber-500"
-                  />
+                  <div className="mt-1.5 flex overflow-hidden rounded-xl border border-slate-700 bg-slate-950 focus-within:border-amber-500">
+                    <span className="flex items-center border-r border-slate-800 bg-slate-900 px-3 text-sm font-bold text-amber-400">
+                      +49
+                    </span>
+                    <input
+                      value={phone}
+                      onChange={(e) =>
+                        setPhone(e.target.value.replace(/^\s*(?:\+49|0049)\s*/, ""))
+                      }
+                      placeholder="30 1234567"
+                      className="min-w-0 flex-1 bg-transparent px-3 py-2.5 text-sm text-white outline-none"
+                    />
+                  </div>
                 </div>
               </div>
 

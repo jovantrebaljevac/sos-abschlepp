@@ -38,7 +38,17 @@ interface AttachmentItem {
 const ROLE_LABELS_DE: Record<ReporterRole, string> = {
   eigentuemer: "Eigentümer",
   mieter: "Mieter",
-  hausverwaltung: "Hausverwaltung",
+  hausverwaltung: "Betreiber",
+};
+
+const PHOTO_KIND_LABELS_DE: Record<string, string> = {
+  plate_closeup: "Nahaufnahme Fahrzeug & Kennzeichen",
+  wide_front: "Vorne (Fahrzeug & Beschilderung)",
+  wide_back: "Hinten (Fahrzeug & Parklinien)",
+  wide_left: "Links (Fahrzeugseite)",
+  wide_right: "Rechts (Fahrzeugseite & Umgebung)",
+  wide_context: "Weitwinkel (Parklinie / Schild)",
+  damage_optional: "Zusatzfoto / Vorschäden",
 };
 
 const STATUS_LABELS_DE: Record<string, string> = {
@@ -204,12 +214,16 @@ export async function handleCloudAuth(body: Record<string, unknown>) {
     const reporterName = String(body.reporterName || "").trim();
     const reporterPhone = String(body.reporterPhone || "").trim();
     const streetAddress = String(body.streetAddress || "").trim();
-    const spotDescription = String(body.spotDescription || "").trim();
     const bezirk = String(body.bezirk || "Mitte").trim() || "Mitte";
-    const rawRole = String(body.reporterRole || "eigentuemer");
+    const spotDescription =
+      String(body.spotDescription || body.residenceCity || "").trim() ||
+      `Berlin-${bezirk}`;
+    const rawRole = String(body.reporterRole || "eigentuemer").toLowerCase();
     const reporterRole: ReporterRole =
-      rawRole === "mieter" || rawRole === "hausverwaltung"
-        ? rawRole
+      rawRole === "mieter"
+        ? "mieter"
+        : rawRole === "hausverwaltung" || rawRole === "betreiber"
+        ? "hausverwaltung"
         : "eigentuemer";
 
     if (
@@ -218,14 +232,13 @@ export async function handleCloudAuth(body: Record<string, unknown>) {
       password.length < 6 ||
       !reporterName ||
       !reporterPhone ||
-      !streetAddress ||
-      !spotDescription
+      !streetAddress
     ) {
       return {
         status: 400,
         data: {
           error:
-            "Bitte alle Pflichtfelder inkl. E-Mail, Passwort (min. 6 Zeichen), Adresse und Stellplatz ausfüllen.",
+            "Bitte alle Pflichtfelder inkl. E-Mail, Passwort (min. 6 Zeichen) und Wohnadresse ausfüllen.",
         },
       };
     }
@@ -260,15 +273,15 @@ export async function handleCloudAuth(body: Record<string, unknown>) {
 
     await sendRelayEmail({
       subject: `Neue App-Registrierung ${stored.accountId}: ${stored.reporterName} (${stored.bezirk})`,
-      html: `<div style="font-family:system-ui,sans-serif;max-width:600px;padding:24px;background:#0f172a;color:#f8fafc;border-radius:16px;"><h2 style="color:#f59e0b;margin-top:0;">Neues Nutzerkonto: ${escapeHtml(stored.accountId)}</h2><p><strong>Name:</strong> ${escapeHtml(stored.reporterName)} (${escapeHtml(ROLE_LABELS_DE[stored.reporterRole])})</p><p><strong>E-Mail:</strong> ${escapeHtml(stored.email)} • <strong>Tel:</strong> ${escapeHtml(stored.reporterPhone)}</p><p><strong>Stellplatz:</strong> ${escapeHtml(stored.streetAddress)} — ${escapeHtml(stored.spotDescription)} (${escapeHtml(stored.bezirk)})</p></div>`,
-      text: `Neue Registrierung ${stored.accountId}: ${stored.reporterName} | ${stored.email} | ${stored.reporterPhone} | ${stored.streetAddress}`,
+      html: `<div style="font-family:system-ui,sans-serif;max-width:600px;padding:24px;background:#0f172a;color:#f8fafc;border-radius:16px;"><h2 style="color:#f59e0b;margin-top:0;">Neues Nutzerkonto: ${escapeHtml(stored.accountId)}</h2><p><strong>Name:</strong> ${escapeHtml(stored.reporterName)} (${escapeHtml(ROLE_LABELS_DE[stored.reporterRole])})</p><p><strong>E-Mail:</strong> ${escapeHtml(stored.email)} • <strong>Tel:</strong> ${escapeHtml(stored.reporterPhone)}</p><p><strong>Wohnort / Adresse:</strong> ${escapeHtml(stored.streetAddress)} (${escapeHtml(stored.spotDescription)}, Berlin-${escapeHtml(stored.bezirk)})</p></div>`,
+      text: `Neue Registrierung ${stored.accountId}: ${stored.reporterName} | ${stored.email} | ${stored.reporterPhone} | Wohnadresse: ${stored.streetAddress}`,
     }).catch(() => {});
 
     await sendRelayEmail({
       toEmail: stored.email,
       subject: `Konto aktiviert (${stored.accountId}) — SoS Abschlepp`,
-      html: `<div style="font-family:system-ui,sans-serif;max-width:600px;padding:24px;background:#0f172a;color:#f8fafc;border-radius:16px;"><h2 style="color:#f59e0b;margin-top:0;">Willkommen bei SoS Abschlepp!</h2><p>Ihr Konto <strong>${escapeHtml(stored.accountId)}</strong> wurde erfolgreich aktiviert.</p><p><strong>Hinterlegter Stellplatz:</strong> ${escapeHtml(stored.streetAddress)} (${escapeHtml(stored.spotDescription)}, Berlin-${escapeHtml(stored.bezirk)})</p><p>Ab sofort können Sie Falschparker direkt per App melden.</p></div>`,
-      text: `Ihr SoS Abschlepp Konto (${stored.accountId}) ist aktiv. Stellplatz: ${stored.streetAddress}.`,
+      html: `<div style="font-family:system-ui,sans-serif;max-width:600px;padding:24px;background:#0f172a;color:#f8fafc;border-radius:16px;"><h2 style="color:#f59e0b;margin-top:0;">Willkommen bei SoS Abschlepp!</h2><p>Ihr Konto <strong>${escapeHtml(stored.accountId)}</strong> wurde erfolgreich aktiviert.</p><p><strong>Registrierter Wohnort:</strong> ${escapeHtml(stored.streetAddress)} (${escapeHtml(stored.spotDescription)}, Berlin-${escapeHtml(stored.bezirk)})</p><p>Ab sofort können Sie Falschparker direkt per App melden.</p></div>`,
+      text: `Ihr SoS Abschlepp Konto (${stored.accountId}) ist aktiv. Wohnort: ${stored.streetAddress}.`,
     }).catch(() => {});
 
     return { status: 201, data: { ok: true, account: publicProfile(stored) } };
@@ -417,13 +430,19 @@ export async function handleCloudCase(
   const reporterName = String(body.reporterName || "").trim();
   const reporterPhone = String(body.reporterPhone || "").trim();
   const reporterEmail = String(body.reporterEmail || "").trim();
-  const rawRole = String(body.reporterRole || "eigentuemer");
+  const rawRole = String(body.reporterRole || "eigentuemer").toLowerCase();
   const reporterRole: ReporterRole =
-    rawRole === "mieter" || rawRole === "hausverwaltung"
-      ? rawRole
+    rawRole === "mieter"
+      ? "mieter"
+      : rawRole === "hausverwaltung" || rawRole === "betreiber"
+      ? "hausverwaltung"
       : "eigentuemer";
   const licensePlate = String(body.licensePlate || "").trim().toUpperCase();
-  const vehicleDescription = String(body.vehicleDescription || "PKW").trim();
+  const vehicleModel = String(body.vehicleModel || "").trim();
+  const vehicleColor = String(body.vehicleColor || "").trim();
+  const vehicleDescription =
+    [vehicleModel, vehicleColor].filter(Boolean).join(" • ") ||
+    String(body.vehicleDescription || "PKW").trim();
   const streetAddress = String(
     body.streetAddress || body.customAddress || "Berlin Privatgrundstück"
   ).trim();
@@ -434,7 +453,7 @@ export async function handleCloudCase(
   const violationNotes = String(body.violationNotes || "").trim();
   const signature = String(body.assignmentSignatureDataUrl || "");
   const photos = Array.isArray(body.photos)
-    ? (body.photos as string[]).slice(0, 4)
+    ? (body.photos as string[]).slice(0, 7)
     : [];
   const photoMetadata = Array.isArray(body.photoMetadata)
     ? (body.photoMetadata as Array<{
@@ -505,11 +524,18 @@ export async function handleCloudCase(
     const lng = Number(meta?.gpsLng ?? primaryLng);
     const cid = `photo${idx + 1}`;
     const kindLabel =
-      idx === 0
+      (meta?.kind && PHOTO_KIND_LABELS_DE[meta.kind]) ||
+      (idx === 0
         ? "Nahaufnahme Fahrzeug & Kennzeichen"
         : idx === 1
-        ? "Weitwinkel (Parklinie / Schild)"
-        : `Zusatzfoto ${idx - 1}`;
+        ? "Vorne (Fahrzeug & Beschilderung)"
+        : idx === 2
+        ? "Hinten (Fahrzeug & Parklinien)"
+        : idx === 3
+        ? "Links (Fahrzeugseite)"
+        : idx === 4
+        ? "Rechts (Fahrzeugseite & Umgebung)"
+        : `Zusatzfoto ${idx - 4}`);
 
     attachments.push({
       filename: `${caseNumber}-foto-${idx + 1}.${decoded.ext}`,

@@ -33,6 +33,7 @@ struct LookupView: View {
     @State private var wReason: String = ""
     @State private var wSending = false
     @State private var wFeedback: String?
+    @State private var showObjectionSheet = false
 
     var body: some View {
         NavigationStack {
@@ -116,7 +117,25 @@ struct LookupView: View {
                     .background(Color.white.opacity(0.05))
                     .clipShape(RoundedRectangle(cornerRadius: 16))
 
-                    widerspruchCard
+                    Button {
+                        if wCaseOrPlate.isEmpty { wCaseOrPlate = query }
+                        showObjectionSheet = true
+                    } label: {
+                        Label(
+                            state.t("Widerspruch / Beschwerde einreichen", "Submit Driver Objection"),
+                            systemImage: "scalemass.fill"
+                        )
+                        .font(.subheadline.weight(.bold))
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 14)
+                        .background(Color.white.opacity(0.06))
+                        .foregroundStyle(.amberAccent)
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 12)
+                                .stroke(Color.amberAccent.opacity(0.45), lineWidth: 1)
+                        )
+                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                    }
                 }
                 .padding()
             }
@@ -125,6 +144,25 @@ struct LookupView: View {
             .task {
                 if let fetched = try? await APIClient(baseUrl: state.serverBaseUrl).fetchYardInfo() {
                     info = fetched
+                }
+            }
+            .sheet(isPresented: $showObjectionSheet) {
+                NavigationStack {
+                    ScrollView {
+                        widerspruchCard
+                            .padding()
+                    }
+                    .background(Color(red: 0.024, green: 0.035, blue: 0.075).ignoresSafeArea())
+                    .navigationTitle(state.t("Widerspruch einreichen", "Submit Objection"))
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button(state.t("Schließen", "Close")) {
+                                showObjectionSheet = false
+                            }
+                            .foregroundStyle(.amberAccent)
+                        }
+                    }
                 }
             }
         }
@@ -189,10 +227,7 @@ struct LookupView: View {
                                 if isForeignPlate {
                                     query = newVal.uppercased()
                                 } else {
-                                    query = newVal
-                                        .uppercased()
-                                        .replacingOccurrences(of: " ", with: "-")
-                                        .replacingOccurrences(of: "--", with: "-")
+                                    query = InputFormatters.formatGermanPlateInput(newVal, prev: query)
                                 }
                             }
                         )
@@ -334,6 +369,25 @@ struct LookupView: View {
                 .background(Color.white.opacity(0.06))
                 .foregroundStyle(.white)
                 .clipShape(RoundedRectangle(cornerRadius: 10))
+            HStack(spacing: 8) {
+                Text("+49")
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(.amberAccent)
+                    .padding(.leading, 10)
+                TextField(
+                    state.t("176 1234567 (optional)", "176 1234567 (optional)"),
+                    text: Binding(
+                        get: { wPhone },
+                        set: { wPhone = InputFormatters.stripDePhonePrefix($0) }
+                    )
+                )
+                .keyboardType(.phonePad)
+                .padding(.vertical, 10)
+                .padding(.trailing, 10)
+                .foregroundStyle(.white)
+            }
+            .background(Color.white.opacity(0.06))
+            .clipShape(RoundedRectangle(cornerRadius: 10))
             TextField(state.t("Begründung *", "Reason for objection *"), text: $wReason)
                 .padding(10)
                 .background(Color.white.opacity(0.06))
@@ -409,7 +463,7 @@ struct LookupView: View {
                     caseNumberOrPlate: wCaseOrPlate,
                     driverName: wName,
                     driverEmail: wEmail,
-                    driverPhone: wPhone,
+                    driverPhone: InputFormatters.formatDePhone(wPhone),
                     reason: wReason
                 )
             )

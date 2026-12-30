@@ -110,11 +110,15 @@ function isValidCoord(lat: unknown, lng: unknown): lat is number {
 const ROLE_LABELS_DE: Record<ReporterRole, string> = {
   eigentuemer: "Eigentümer",
   mieter: "Mieter / Pächter",
-  hausverwaltung: "Hausverwaltung / Bevollmächtigter",
+  hausverwaltung: "Betreiber / Bevollmächtigter",
 };
 
 const KIND_LABELS_DE: Record<string, string> = {
   plate_closeup: "Nahaufnahme Fahrzeug & Kennzeichen",
+  wide_front: "Vorne (Fahrzeug & Beschilderung)",
+  wide_back: "Hinten (Fahrzeug & Parklinien)",
+  wide_left: "Links (Fahrzeugseite)",
+  wide_right: "Rechts (Fahrzeugseite & Umgebung)",
   wide_context: "Weitwinkel (Stellplatz / Beschilderung)",
   damage_optional: "Zusatzfoto / Vorschäden",
 };
@@ -216,11 +220,14 @@ app.post("/public/register", requirePublicKey, async (req, res) => {
     const reporterName = (body.reporterName ?? "").trim();
     const reporterPhone = (body.reporterPhone ?? "").trim();
     const streetAddress = (body.streetAddress ?? "").trim();
-    const spotDescription = (body.spotDescription ?? "").trim();
     const bezirk = (body.bezirk ?? "Mitte").trim();
+    const spotDescription = (body.spotDescription ?? "").trim() || `Berlin-${bezirk}`;
+    const rawRole = String(body.reporterRole ?? "eigentuemer").toLowerCase();
     const reporterRole: ReporterRole =
-      body.reporterRole === "mieter" || body.reporterRole === "hausverwaltung"
-        ? body.reporterRole
+      rawRole === "mieter"
+        ? "mieter"
+        : rawRole === "hausverwaltung" || rawRole === "betreiber"
+        ? "hausverwaltung"
         : "eigentuemer";
 
     if (
@@ -228,8 +235,7 @@ app.post("/public/register", requirePublicKey, async (req, res) => {
       !password ||
       !reporterName ||
       !reporterPhone ||
-      !streetAddress ||
-      !spotDescription
+      !streetAddress
     ) {
       res.status(400).json({
         error: "Bitte alle Pflichtfelder für die Registrierung ausfüllen.",
@@ -259,14 +265,14 @@ app.post("/public/register", requirePublicKey, async (req, res) => {
         <h2 style="color:#f59e0b;margin-top:0;">Neues Nutzerkonto registriert (${escapeHtml(acc.accountId)})</h2>
         <p><strong>Name:</strong> ${escapeHtml(acc.reporterName)} (${escapeHtml(ROLE_LABELS_DE[acc.reporterRole])})</p>
         <p><strong>E-Mail:</strong> ${escapeHtml(acc.email)} • <strong>Tel:</strong> ${escapeHtml(acc.reporterPhone)}</p>
-        <p><strong>Stellplatz:</strong> ${escapeHtml(acc.streetAddress)} — ${escapeHtml(acc.spotDescription)} (${escapeHtml(acc.bezirk)})</p>
+        <p><strong>Wohnort / Adresse:</strong> ${escapeHtml(acc.streetAddress)} (${escapeHtml(acc.spotDescription)}, Berlin-${escapeHtml(acc.bezirk)})</p>
       </div>
     `;
 
     await sendOwnerEmail({
       subject: `Neue App-Registrierung ${acc.accountId}: ${acc.reporterName} (${acc.bezirk})`,
       html: ownerHtml,
-      text: `Neue Registrierung ${acc.accountId}: ${acc.reporterName} | ${acc.email} | ${acc.reporterPhone} | ${acc.streetAddress}`,
+      text: `Neue Registrierung ${acc.accountId}: ${acc.reporterName} | ${acc.email} | ${acc.reporterPhone} | Wohnort: ${acc.streetAddress}`,
       previewName: acc.accountId,
     }).catch(() => {});
 
@@ -274,7 +280,7 @@ app.post("/public/register", requirePublicKey, async (req, res) => {
       <div style="font-family:system-ui,sans-serif;max-width:600px;padding:24px;background:#0f172a;color:#f8fafc;border-radius:16px;">
         <h2 style="color:#f59e0b;margin-top:0;">Willkommen bei SoS Abschlepp!</h2>
         <p>Ihr Konto <strong>${escapeHtml(acc.accountId)}</strong> wurde erfolgreich aktiviert.</p>
-        <p><strong>Hinterlegter Stellplatz:</strong> ${escapeHtml(acc.streetAddress)} (${escapeHtml(acc.spotDescription)}, Berlin-${escapeHtml(acc.bezirk)})</p>
+        <p><strong>Registrierter Wohnort:</strong> ${escapeHtml(acc.streetAddress)} (${escapeHtml(acc.spotDescription)}, Berlin-${escapeHtml(acc.bezirk)})</p>
         <p>Ab sofort können Sie Falschparker direkt in 30 Sekunden per App melden. Alle künftigen Meldungen und § 398 BGB Abtretungs-PDFs erhalten Sie an diese E-Mail-Adresse.</p>
       </div>
     `;
@@ -283,7 +289,7 @@ app.post("/public/register", requirePublicKey, async (req, res) => {
       toEmail: acc.email,
       subject: `Konto aktiviert (${acc.accountId}) — SoS Abschlepp`,
       html: welcomeHtml,
-      text: `Ihr SoS Abschlepp Konto (${acc.accountId}) ist aktiv. Stellplatz: ${acc.streetAddress} (${acc.spotDescription}).`,
+      text: `Ihr SoS Abschlepp Konto (${acc.accountId}) ist aktiv. Wohnort: ${acc.streetAddress} (${acc.spotDescription}).`,
       previewName: `${acc.accountId}-welcome`,
     }).catch(() => {});
 
@@ -465,12 +471,19 @@ app.post("/public/cases", requirePublicKey, async (req, res) => {
     const reporterName = (body.reporterName ?? "").trim();
     const reporterPhone = (body.reporterPhone ?? "").trim();
     const reporterEmail = (body.reporterEmail ?? "").trim();
+    const rawRole = String(body.reporterRole ?? "eigentuemer").toLowerCase();
     const reporterRole: ReporterRole =
-      body.reporterRole === "mieter" || body.reporterRole === "hausverwaltung"
-        ? body.reporterRole
+      rawRole === "mieter"
+        ? "mieter"
+        : rawRole === "hausverwaltung" || rawRole === "betreiber"
+        ? "hausverwaltung"
         : "eigentuemer";
     const licensePlate = (body.licensePlate ?? "").trim().toUpperCase();
-    const vehicleDescription = (body.vehicleDescription ?? "PKW").trim();
+    const rawBody = body as { vehicleModel?: string; vehicleColor?: string };
+    const vehicleDescription =
+      [rawBody.vehicleModel?.trim(), rawBody.vehicleColor?.trim()]
+        .filter(Boolean)
+        .join(" • ") || (body.vehicleDescription ?? "PKW").trim();
     const streetAddress = (
       body.streetAddress ||
       body.customAddress ||
@@ -480,9 +493,9 @@ app.post("/public/cases", requirePublicKey, async (req, res) => {
     const bezirk = (body.bezirk || body.customBezirk || "Berlin").trim();
     const violationNotes = (body.violationNotes ?? "").trim();
     const signature = body.assignmentSignatureDataUrl ?? "";
-    const photos = Array.isArray(body.photos) ? body.photos.slice(0, 4) : [];
+    const photos = Array.isArray(body.photos) ? body.photos.slice(0, 7) : [];
     const photoMetadata: PhotoMetadataItem[] = Array.isArray(body.photoMetadata)
-      ? body.photoMetadata.slice(0, 4)
+      ? body.photoMetadata.slice(0, 7)
       : [];
 
     if (

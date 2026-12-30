@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Call
@@ -53,11 +54,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import de.sosabschlepp.berlin.app.model.ObjectionRequest
 import de.sosabschlepp.berlin.app.model.YardInfoResponse
 import de.sosabschlepp.berlin.app.network.APIClient
@@ -69,6 +74,7 @@ import de.sosabschlepp.berlin.app.ui.theme.EuBlue
 import de.sosabschlepp.berlin.app.ui.theme.NavyBg
 import de.sosabschlepp.berlin.app.ui.theme.NavyCard
 import de.sosabschlepp.berlin.app.ui.theme.TextMuted
+import de.sosabschlepp.berlin.app.util.LocationAndPhotoHelper
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -81,7 +87,8 @@ fun LookupScreen(
     val scope = rememberCoroutineScope()
 
     var isForeignPlate by remember { mutableStateOf(false) }
-    var query by remember { mutableStateOf("") }
+    var queryField by remember { mutableStateOf(TextFieldValue("")) }
+    val query = queryField.text
     var ort by remember { mutableStateOf("Berlin") }
     var authorizedInterest by remember { mutableStateOf(false) }
 
@@ -188,14 +195,18 @@ fun LookupScreen(
                     }
 
                     BasicTextField(
-                        value = query,
-                        onValueChange = { raw ->
+                        value = queryField,
+                        onValueChange = { next ->
                             lookupError = null
-                            query = if (isForeignPlate) {
-                                raw.uppercase()
+                            val formatted = if (isForeignPlate) {
+                                next.text.uppercase()
                             } else {
-                                raw.uppercase().replace(" ", "-").replace("--", "-")
+                                LocationAndPhotoHelper.formatGermanPlateInput(next.text, queryField.text)
                             }
+                            queryField = TextFieldValue(
+                                text = formatted,
+                                selection = TextRange(formatted.length)
+                            )
                         },
                         singleLine = true,
                         textStyle = TextStyle(
@@ -234,7 +245,7 @@ fun LookupScreen(
                 ) {
                     TextButton(onClick = {
                         isForeignPlate = !isForeignPlate
-                        query = ""
+                        queryField = TextFieldValue("")
                         lookupError = null
                     }) {
                         Icon(Icons.Filled.Refresh, contentDescription = null, tint = AmberAccent)
@@ -251,7 +262,7 @@ fun LookupScreen(
 
                     TextButton(onClick = {
                         isForeignPlate = false
-                        query = "B-SOS-2026"
+                        queryField = TextFieldValue("B-SOS-2026", TextRange(10))
                         ort = "Berlin"
                         authorizedInterest = true
                     }) {
@@ -422,98 +433,121 @@ fun LookupScreen(
                 }
             }
 
-            // Objection / Widerspruch toggle
+            // Objection / Widerspruch Dialog trigger
             OutlinedButton(
-                onClick = { showObjection = !showObjection },
+                onClick = { showObjection = true },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp)
             ) {
-                Icon(Icons.Filled.Gavel, contentDescription = null)
-                Text("  " + state.t("Widerspruch / Beschwerde einreichen", "Submit Driver Objection"), fontSize = 13.sp)
+                Icon(Icons.Filled.Gavel, contentDescription = null, tint = AmberAccent)
+                Text(
+                    "  " + state.t("Widerspruch / Beschwerde einreichen", "Submit Driver Objection"),
+                    color = AmberAccent,
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 13.sp
+                )
             }
+        }
+    }
 
-            if (showObjection) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(NavyCard)
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+    if (showObjection) {
+        Dialog(onDismissRequest = { showObjection = false }) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(18.dp))
+                    .background(NavyCard)
+                    .border(1.dp, AmberAccent.copy(alpha = 0.45f), RoundedCornerShape(18.dp))
+                    .padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
                         state.t("Widerspruch zum Abschleppvorgang", "Towing Objection"),
-                        color = Color.White,
+                        color = AmberAccent,
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp
                     )
-                    OutlinedTextField(
-                        value = driverName,
-                        onValueChange = { driverName = it },
-                        label = { Text(state.t("Ihr Name *", "Your Name *")) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    OutlinedTextField(
-                        value = driverEmail,
-                        onValueChange = { driverEmail = it },
-                        label = { Text(state.t("Ihre E-Mail *", "Your Email *")) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    OutlinedTextField(
-                        value = driverPhone,
-                        onValueChange = { driverPhone = it },
-                        label = { Text(state.t("Telefon", "Phone")) },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    OutlinedTextField(
-                        value = objectionReason,
-                        onValueChange = { objectionReason = it },
-                        label = { Text(state.t("Begründung *", "Reason *")) },
-                        minLines = 3,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    objectionResult?.let { msg ->
-                        Text(msg, color = EmeraldGreen, fontSize = 12.sp)
+                    IconButton(onClick = { showObjection = false }) {
+                        Icon(Icons.Filled.Close, contentDescription = "Close", tint = TextMuted)
                     }
+                }
+                OutlinedTextField(
+                    value = driverName,
+                    onValueChange = { driverName = it },
+                    label = { Text(state.t("Ihr Name *", "Your Name *")) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = driverEmail,
+                    onValueChange = { driverEmail = it },
+                    label = { Text(state.t("Ihre E-Mail *", "Your Email *")) },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = driverPhone,
+                    onValueChange = { driverPhone = LocationAndPhotoHelper.stripDePhonePrefix(it) },
+                    label = { Text(state.t("Telefon", "Phone")) },
+                    prefix = {
+                        Text("+49 ", color = AmberAccent, fontWeight = FontWeight.Bold)
+                    },
+                    placeholder = { Text("176 1234567") },
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = objectionReason,
+                    onValueChange = { objectionReason = it },
+                    label = { Text(state.t("Begründung *", "Reason *")) },
+                    minLines = 3,
+                    modifier = Modifier.fillMaxWidth()
+                )
 
-                    Button(
-                        onClick = {
-                            scope.launch {
-                                objectionSending = true
-                                objectionResult = null
-                                runCatching {
-                                    APIClient(state.serverBaseUrl).submitObjection(
-                                        ObjectionRequest(
-                                            caseNumberOrPlate = query.ifBlank { "UNBEKANNT" },
-                                            driverName = driverName.trim(),
-                                            driverEmail = driverEmail.trim(),
-                                            driverPhone = driverPhone.trim(),
-                                            reason = objectionReason.trim()
-                                        )
+                objectionResult?.let { msg ->
+                    Text(msg, color = EmeraldGreen, fontSize = 12.sp)
+                }
+
+                Button(
+                    onClick = {
+                        scope.launch {
+                            objectionSending = true
+                            objectionResult = null
+                            runCatching {
+                                APIClient(state.serverBaseUrl).submitObjection(
+                                    ObjectionRequest(
+                                        caseNumberOrPlate = query.ifBlank { "UNBEKANNT" },
+                                        driverName = driverName.trim(),
+                                        driverEmail = driverEmail.trim(),
+                                        driverPhone = LocationAndPhotoHelper.formatDePhone(driverPhone),
+                                        reason = objectionReason.trim()
                                     )
-                                }.onSuccess { res ->
-                                    objectionResult = "${res.objectionId}: ${res.message}"
-                                    objectionReason = ""
-                                }.onFailure { err ->
-                                    objectionResult = err.localizedMessage ?: "Fehler"
-                                }
-                                objectionSending = false
+                                )
+                            }.onSuccess { res ->
+                                objectionResult = "${res.objectionId}: ${res.message}"
+                                objectionReason = ""
+                            }.onFailure { err ->
+                                objectionResult = err.localizedMessage ?: "Fehler"
                             }
-                        },
-                        enabled = !objectionSending && driverName.isNotBlank() && driverEmail.isNotBlank() && objectionReason.isNotBlank(),
-                        colors = ButtonDefaults.buttonColors(containerColor = AmberAccent, contentColor = Color.Black),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            if (objectionSending) state.t("Sende...", "Sending...")
-                            else state.t("Widerspruch absenden", "Submit Objection"),
-                            fontWeight = FontWeight.Bold
-                        )
-                    }
+                            objectionSending = false
+                        }
+                    },
+                    enabled = !objectionSending && driverName.isNotBlank() && driverEmail.isNotBlank() && objectionReason.isNotBlank(),
+                    colors = ButtonDefaults.buttonColors(containerColor = AmberAccent, contentColor = Color.Black),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        if (objectionSending) state.t("Sende...", "Sending...")
+                        else state.t("Widerspruch absenden", "Submit Objection"),
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             }
         }

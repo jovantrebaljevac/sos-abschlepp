@@ -57,6 +57,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -74,6 +75,7 @@ import de.sosabschlepp.berlin.app.ui.theme.EmeraldGreen
 import de.sosabschlepp.berlin.app.ui.theme.NavyBg
 import de.sosabschlepp.berlin.app.ui.theme.NavyCard
 import de.sosabschlepp.berlin.app.ui.theme.TextMuted
+import de.sosabschlepp.berlin.app.util.LocationAndPhotoHelper
 import kotlinx.coroutines.launch
 
 private enum class AuthMode { REGISTER, LOGIN }
@@ -109,7 +111,7 @@ fun AuthScreen(state: AppState) {
     LaunchedEffect(Unit) {
         if (email.isEmpty()) email = state.reporterEmail
         if (fullName.isEmpty()) fullName = state.reporterName
-        if (phone.isEmpty()) phone = state.reporterPhone
+        if (phone.isEmpty()) phone = LocationAndPhotoHelper.stripDePhonePrefix(state.reporterPhone)
         if (streetAddress.isEmpty()) streetAddress = state.streetAddress
         if (spotDescription.isEmpty()) spotDescription = state.spotDescription
     }
@@ -179,8 +181,8 @@ fun AuthScreen(state: AppState) {
                 )
                 Text(
                     text = state.t(
-                        "Bitte erstellen Sie einmalig ein Konto oder melden Sie sich an, damit Ihre § 398 BGB Abtretungs-PDFs, Einsatz-Updates und Ihr Stellplatz sicher zugeordnet werden.",
-                        "Please register once or sign in so your § 398 BGB PDF contracts, dispatch updates, and parking spot are securely linked to your account."
+                        "Bitte melden Sie sich an oder registrieren Sie sich einmalig, damit Ihre § 398 BGB Abtretungs-PDFs und Einsatz-Updates Ihrem Konto zugeordnet werden.",
+                        "Please sign in or register once so your § 398 BGB PDF contracts and dispatch updates are securely linked to your account."
                     ),
                     color = TextMuted,
                     fontSize = 12.sp,
@@ -188,15 +190,25 @@ fun AuthScreen(state: AppState) {
                 )
             }
 
-            // Mode Picker
+            // Mode Picker: Left = Anmelden, Right = Registrieren
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 FilterChip(
-                    selected = mode == AuthMode.REGISTER,
-                    onClick = { mode = AuthMode.REGISTER; errorMsg = null },
-                    label = { Text(state.t("Konto erstellen", "Create Account")) },
+                    selected = mode == AuthMode.LOGIN,
+                    onClick = { mode = AuthMode.LOGIN; errorMsg = null },
+                    label = {
+                        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            Text(
+                                state.t("Anmelden", "Sign In"),
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    },
                     modifier = Modifier.weight(1f),
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = AmberAccent,
@@ -204,9 +216,19 @@ fun AuthScreen(state: AppState) {
                     )
                 )
                 FilterChip(
-                    selected = mode == AuthMode.LOGIN,
-                    onClick = { mode = AuthMode.LOGIN; errorMsg = null },
-                    label = { Text(state.t("Anmelden", "Sign In")) },
+                    selected = mode == AuthMode.REGISTER,
+                    onClick = { mode = AuthMode.REGISTER; errorMsg = null },
+                    label = {
+                        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            Text(
+                                state.t("Registrieren", "Register"),
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    },
                     modifier = Modifier.weight(1f),
                     colors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = AmberAccent,
@@ -242,15 +264,31 @@ fun AuthScreen(state: AppState) {
                         horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         ReporterRole.entries.forEach { r ->
-                            FilterChip(
-                                selected = role == r,
-                                onClick = { role = r },
-                                label = { Text(r.label(state), fontSize = 11.sp) },
-                                colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = AmberAccent,
-                                    selectedLabelColor = Color.Black
+                            val selected = role == r
+                            Box(
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(if (selected) AmberAccent else Color.Transparent)
+                                    .border(
+                                        1.dp,
+                                        if (selected) AmberAccent else Color(0xFF475569),
+                                        RoundedCornerShape(10.dp)
+                                    )
+                                    .clickable { role = r }
+                                    .padding(vertical = 10.dp, horizontal = 4.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = r.label(state),
+                                    color = if (selected) Color.Black else Color.White,
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    overflow = TextOverflow.Ellipsis
                                 )
-                            )
+                            }
                         }
                     }
 
@@ -271,8 +309,16 @@ fun AuthScreen(state: AppState) {
                     )
                     OutlinedTextField(
                         value = phone,
-                        onValueChange = { phone = it },
+                        onValueChange = { phone = LocationAndPhotoHelper.stripDePhonePrefix(it) },
                         label = { Text(state.t("Handynummer *", "Mobile Number *")) },
+                        prefix = {
+                            Text(
+                                "+49 ",
+                                color = AmberAccent,
+                                fontWeight = FontWeight.Bold
+                            )
+                        },
+                        placeholder = { Text("176 1234567") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
@@ -288,14 +334,14 @@ fun AuthScreen(state: AppState) {
                     OutlinedTextField(
                         value = streetAddress,
                         onValueChange = { streetAddress = it },
-                        label = { Text(state.t("Adresse in Berlin (Straße, Nr., PLZ) *", "Berlin Address (Street, No., ZIP) *")) },
+                        label = { Text(state.t("Wohnadresse (Straße & Hausnr.) *", "Home Address (Street & No.) *")) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
                     OutlinedTextField(
                         value = spotDescription,
                         onValueChange = { spotDescription = it },
-                        label = { Text(state.t("Stellplatz / Ort (z. B. Garage Nr. 4) *", "Spot / Area (e.g. Garage #4) *")) },
+                        label = { Text(state.t("Wohnort / PLZ (z. B. 10627 Berlin) *", "City / ZIP (e.g. 10627 Berlin) *")) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
@@ -390,7 +436,7 @@ fun AuthScreen(state: AppState) {
                                             email = email.trim(),
                                             password = password,
                                             reporterName = fullName.trim(),
-                                            reporterPhone = phone.trim(),
+                                            reporterPhone = LocationAndPhotoHelper.formatDePhone(phone),
                                             reporterRole = role,
                                             streetAddress = streetAddress.trim(),
                                             spotDescription = spotDescription.trim(),

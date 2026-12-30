@@ -4,6 +4,10 @@ export type ReporterRole = "eigentuemer" | "mieter" | "hausverwaltung";
 
 export type EvidencePhotoKind =
   | "plate_closeup"
+  | "wide_front"
+  | "wide_back"
+  | "wide_left"
+  | "wide_right"
   | "wide_context"
   | "damage_optional";
 

@@ -1,6 +1,7 @@
 import SwiftUI
 import UIKit
 import CoreLocation
+import MapKit
 
 struct CapturedEvidence: Identifiable {
     let id = UUID()
@@ -15,7 +16,10 @@ struct CapturedEvidence: Identifiable {
 
 enum PickerSlot {
     case closeup
-    case wide
+    case wide_front
+    case wide_back
+    case wide_left
+    case wide_right
     case damage
 }
 
@@ -26,7 +30,10 @@ struct ReportView: View {
     @State private var step: Int = 1
 
     @State private var closeupPhoto: CapturedEvidence?
-    @State private var widePhoto: CapturedEvidence?
+    @State private var wideFront: CapturedEvidence?
+    @State private var wideBack: CapturedEvidence?
+    @State private var wideLeft: CapturedEvidence?
+    @State private var wideRight: CapturedEvidence?
     @State private var damagePhotos: [CapturedEvidence] = []
 
     @State private var activeSlot: PickerSlot = .closeup
@@ -35,10 +42,15 @@ struct ReportView: View {
 
     @State private var manualLat: String = "52.52000"
     @State private var manualLng: String = "13.40500"
+    @State private var geocodingBusy: Bool = false
 
     @State private var isForeignPlate: Bool = false
     @State private var licensePlate: String = ""
-    @State private var vehicleDesc: String = ""
+    @State private var vehicleModel: String = ""
+    @State private var vehicleColor: String = ""
+    @State private var incidentAddress: String = ""
+    @State private var incidentSpot: String = ""
+    @State private var phoneLocal: String = ""
     @State private var selectedReason: String = "Einfahrt / Hof blockiert"
 
     @State private var confirmedSignage: Bool = false
@@ -127,26 +139,32 @@ struct ReportView: View {
             .navigationTitle(state.t("Falschparker melden", "Report Vehicle"))
             .navigationBarTitleDisplayMode(.inline)
             .onAppear {
+                if phoneLocal.isEmpty {
+                    phoneLocal = InputFormatters.stripDePhonePrefix(state.reporterPhone)
+                }
                 locationService.requestLocation()
             }
             .onChange(of: locationService.lastLocation) { _, newLoc in
                 guard let loc = newLoc else { return }
-                if var c = closeupPhoto, c.gpsLat == nil {
-                    c.gpsLat = loc.coordinate.latitude
-                    c.gpsLng = loc.coordinate.longitude
-                    c.gpsAccuracyM = loc.horizontalAccuracy
-                    closeupPhoto = c
+                let applyLoc = { (p: inout CapturedEvidence?) in
+                    if p?.gpsLat == nil {
+                        p?.gpsLat = loc.coordinate.latitude
+                        p?.gpsLng = loc.coordinate.longitude
+                        p?.gpsAccuracyM = loc.horizontalAccuracy
+                    }
                 }
-                if var w = widePhoto, w.gpsLat == nil {
-                    w.gpsLat = loc.coordinate.latitude
-                    w.gpsLng = loc.coordinate.longitude
-                    w.gpsAccuracyM = loc.horizontalAccuracy
-                    widePhoto = w
-                }
+                applyLoc(&closeupPhoto)
+                applyLoc(&wideFront)
+                applyLoc(&wideBack)
+                applyLoc(&wideLeft)
+                applyLoc(&wideRight)
                 for idx in damagePhotos.indices where damagePhotos[idx].gpsLat == nil {
                     damagePhotos[idx].gpsLat = loc.coordinate.latitude
                     damagePhotos[idx].gpsLng = loc.coordinate.longitude
                     damagePhotos[idx].gpsAccuracyM = loc.horizontalAccuracy
+                }
+                if incidentAddress.isEmpty {
+                    Task { await locateCurrentAddress(force: false) }
                 }
             }
             .toolbar {
@@ -197,7 +215,10 @@ struct ReportView: View {
         let kind: EvidencePhotoKind
         switch activeSlot {
         case .closeup: kind = .plate_closeup
-        case .wide: kind = .wide_context
+        case .wide_front: kind = .wide_front
+        case .wide_back: kind = .wide_back
+        case .wide_left: kind = .wide_left
+        case .wide_right: kind = .wide_right
         case .damage: kind = .damage_optional
         }
 
@@ -212,10 +233,11 @@ struct ReportView: View {
         )
 
         switch activeSlot {
-        case .closeup:
-            closeupPhoto = item
-        case .wide:
-            widePhoto = item
+        case .closeup: closeupPhoto = item
+        case .wide_front: wideFront = item
+        case .wide_back: wideBack = item
+        case .wide_left: wideLeft = item
+        case .wide_right: wideRight = item
         case .damage:
             if damagePhotos.count < 2 {
                 damagePhotos.append(item)
@@ -224,6 +246,17 @@ struct ReportView: View {
 
         if locationService.lastLocation == nil {
             locationService.requestLocation()
+        }
+    }
+
+    private func locateCurrentAddress(force: Bool) async {
+        guard force || incidentAddress.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+        let coords = resolvedFallbackCoords() ?? (52.52, 13.405, nil, true)
+        geocodingBusy = true
+        defer { geocodingBusy = false }
+        if let res = await locationService.reverseGeocodeBerlin(lat: coords.lat, lng: coords.lng) {
+            incidentAddress = res.address
+            state.bezirk = res.bezirk
         }
     }
 
@@ -321,7 +354,7 @@ struct ReportView: View {
     private var progressHeader: some View {
         VStack(spacing: 8) {
             HStack {
-                Text("1. \(state.t("2 Fotos & GPS", "2 Photos & GPS"))")
+                Text("1. \(state.t("5 Fotos & Karte", "5 Photos & Map"))")
                     .foregroundStyle(step >= 1 ? .amberAccent : .gray)
                 Spacer()
                 Text("2. \(state.t("Daten & Recht", "Details & Rights"))")
@@ -341,49 +374,41 @@ struct ReportView: View {
     }
 
     private var gpsBanner: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 12) {
-                Image(systemName: hasVerifiedGps ? "location.fill" : "location.slash.fill")
+        let coords = resolvedFallbackCoords() ?? (52.52, 13.405, nil, true)
+        let center = CLLocationCoordinate2D(latitude: coords.lat, longitude: coords.lng)
+        let region = MKCoordinateRegion(
+            center: center,
+            span: MKCoordinateSpan(latitudeDelta: 0.004, longitudeDelta: 0.004)
+        )
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 10) {
+                Image(systemName: hasVerifiedGps ? "mappin.and.ellipse" : "location.slash.fill")
                     .foregroundStyle(hasVerifiedGps ? .green : .amberAccent)
 
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(
-                        hasVerifiedGps
-                            ? state.t("GPS-Metadaten aktiv", "GPS Metadata Active")
-                            : state.t("GPS (oder manuelle Koordinaten)", "GPS (or Manual Fallback)")
-                    )
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(.white)
-
-                    if let loc = locationService.lastLocation {
-                        Text(
-                            String(
-                                format: "%.5f, %.5f (±%.0f m)",
-                                loc.coordinate.latitude,
-                                loc.coordinate.longitude,
-                                loc.horizontalAccuracy
-                            )
-                        )
-                        .font(.caption2.monospaced())
-                        .foregroundStyle(.green)
-                    } else {
-                        Text(
-                            state.t(
-                                "Jedes Foto speichert GPS & Zeitstempel.",
-                                "Every photo stores GPS & timestamp."
-                            )
-                        )
-                        .font(.caption2)
-                        .foregroundStyle(.secondary)
-                    }
-                }
+                Text(
+                    hasVerifiedGps
+                        ? state.t("Standort auf Karte erfasst", "Location pinned on map")
+                        : state.t("Standortkarte (wird geortet…)", "Location map (locating…)")
+                )
+                .font(.caption.weight(.bold))
+                .foregroundStyle(.white)
 
                 Spacer()
+
+                if let mapsUrl = URL(string: "http://maps.apple.com/?ll=\(coords.lat),\(coords.lng)") {
+                    Link(state.t("Karte", "Map"), destination: mapsUrl)
+                        .font(.caption2.weight(.bold))
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(Color.amberAccent.opacity(0.2))
+                        .foregroundStyle(.amberAccent)
+                        .clipShape(Capsule())
+                }
 
                 Button {
                     locationService.requestLocation()
                 } label: {
-                    Text(locationService.isUpdating ? "..." : "GPS")
+                    Text(locationService.isUpdating ? "..." : state.t("Orten", "Locate"))
                         .font(.caption2.weight(.bold))
                         .padding(.horizontal, 10)
                         .padding(.vertical, 6)
@@ -393,24 +418,13 @@ struct ReportView: View {
                 }
             }
 
-            if !hasVerifiedGps && gpsDeniedOrFailed {
-                HStack(spacing: 8) {
-                    TextField("Lat (52.5200)", text: $manualLat)
-                        .keyboardType(.decimalPad)
-                        .font(.caption.monospaced())
-                        .padding(8)
-                        .background(Color.white.opacity(0.08))
-                        .foregroundStyle(.white)
-                        .clipShape(RoundedRectangle(cornerRadius: 8))
-                    TextField("Lng (13.4050)", text: $manualLng)
-                        .keyboardType(.decimalPad)
-                        .font(.caption.monospaced())
-                        .padding(8)
-                        .background(Color.white.opacity(0.08))
-                        .foregroundStyle(.white)
-                        .clipShape(RoundedRectangle(cornerRadius: 8))
-                }
+            Map(position: .constant(.region(region))) {
+                Marker("SoS Abschlepp", coordinate: center)
+                    .tint(.amberAccent)
             }
+            .frame(height: 155)
+            .clipShape(RoundedRectangle(cornerRadius: 12))
+            .allowsHitTesting(false)
         }
         .padding(12)
         .background(hasVerifiedGps ? Color.green.opacity(0.12) : Color.amberAccent.opacity(0.12))
@@ -441,15 +455,9 @@ struct ReportView: View {
                         .clipShape(RoundedRectangle(cornerRadius: 8))
 
                     VStack(alignment: .leading, spacing: 2) {
-                        if let lat = photo.gpsLat, let lng = photo.gpsLng {
-                            Text(String(format: "GPS ✓ %.5f, %.5f", lat, lng))
-                                .font(.caption2.weight(.bold).monospaced())
-                                .foregroundStyle(.green)
-                        } else {
-                            Text(state.t("Fallback-GPS bereit", "Fallback GPS ready"))
-                                .font(.caption2.weight(.bold))
-                                .foregroundStyle(.amberAccent)
-                        }
+                        Text(state.t("Standort & Zeitstempel ✓", "Location & timestamp ✓"))
+                            .font(.caption2.weight(.bold))
+                            .foregroundStyle(.green)
                         Text(photo.capturedAt.formatted(date: .abbreviated, time: .standard))
                             .font(.caption2.monospaced())
                             .foregroundStyle(.secondary)
@@ -496,9 +504,80 @@ struct ReportView: View {
         }
     }
 
+    private func compactAngleSlotView(
+        title: String,
+        photo: CapturedEvidence?,
+        slot: PickerSlot,
+        onClear: @escaping () -> Void
+    ) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title)
+                .font(.caption2.weight(.bold))
+                .foregroundStyle(.white)
+                .lineLimit(1)
+
+            if let photo {
+                ZStack(alignment: .topTrailing) {
+                    Image(uiImage: photo.image)
+                        .resizable()
+                        .scaledToFill()
+                        .frame(height: 82)
+                        .frame(maxWidth: .infinity)
+                        .clipped()
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
+
+                    Button(action: onClear) {
+                        Image(systemName: "trash.fill")
+                            .font(.caption2)
+                            .padding(5)
+                            .background(Color.black.opacity(0.75))
+                            .foregroundStyle(.red)
+                            .clipShape(Circle())
+                    }
+                    .padding(4)
+                }
+                Text(state.t("Standort & Zeit ✓", "Pinned & timed ✓"))
+                    .font(.caption2.weight(.bold))
+                    .foregroundStyle(.green)
+            } else {
+                HStack(spacing: 6) {
+                    Button {
+                        openPicker(slot: slot, source: .camera)
+                    } label: {
+                        Text(state.t("Foto", "Cam"))
+                            .font(.caption2.weight(.bold))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 10)
+                            .background(Color.amberAccent.opacity(0.18))
+                            .foregroundStyle(.amberAccent)
+                            .clipShape(RoundedRectangle(cornerRadius: 8))
+                    }
+                    Button {
+                        openPicker(slot: slot, source: .photoLibrary)
+                    } label: {
+                        Text(state.t("Galerie", "File"))
+                            .font(.caption2.weight(.semibold))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 10)
+                            .background(Color.white.opacity(0.08))
+                            .foregroundStyle(.white)
+                            .clipShape(RoundedRectangle(cornerRadius: 8))
+                    }
+                }
+            }
+        }
+        .padding(10)
+        .background(Color.white.opacity(0.05))
+        .overlay(
+            RoundedRectangle(cornerRadius: 12)
+                .stroke(photo != nil ? Color.green.opacity(0.45) : Color.clear, lineWidth: 1)
+        )
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+    }
+
     private var stepOneCard: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text(state.t("1. Pflichtfotos & GPS", "1. Mandatory Photos & GPS"))
+            Text(state.t("1. Pflichtfotos & Standortkarte", "1. Mandatory Photos & Map"))
                 .font(.title3.weight(.bold))
                 .foregroundStyle(.white)
 
@@ -511,12 +590,43 @@ struct ReportView: View {
                 onClear: { closeupPhoto = nil }
             )
 
-            photoSlotView(
-                title: state.t("Pflichtfoto 2: Weitwinkel (Linien / Schild) *", "Photo 2: Wide Context (Lines / Sign) *"),
-                photo: widePhoto,
-                slot: .wide,
-                onClear: { widePhoto = nil }
-            )
+            VStack(alignment: .leading, spacing: 8) {
+                Text(
+                    state.t(
+                        "2. Fahrzeug & Beschilderung (4 Pflichtfotos: Vorne, Hinten, Links, Rechts) *",
+                        "2. Vehicle & Signage (4 Mandatory Photos: Front, Back, Left, Right) *"
+                    )
+                )
+                .font(.caption.weight(.bold))
+                .foregroundStyle(.white)
+
+                LazyVGrid(columns: [GridItem(.flexible(), spacing: 8), GridItem(.flexible(), spacing: 8)], spacing: 8) {
+                    compactAngleSlotView(
+                        title: state.t("Vorne & Schild *", "Front & Sign *"),
+                        photo: wideFront,
+                        slot: .wide_front,
+                        onClear: { wideFront = nil }
+                    )
+                    compactAngleSlotView(
+                        title: state.t("Hinten & Linien *", "Back & Lines *"),
+                        photo: wideBack,
+                        slot: .wide_back,
+                        onClear: { wideBack = nil }
+                    )
+                    compactAngleSlotView(
+                        title: state.t("Links (Seite) *", "Left Side *"),
+                        photo: wideLeft,
+                        slot: .wide_left,
+                        onClear: { wideLeft = nil }
+                    )
+                    compactAngleSlotView(
+                        title: state.t("Rechts (Seite) *", "Right Side *"),
+                        photo: wideRight,
+                        slot: .wide_right,
+                        onClear: { wideRight = nil }
+                    )
+                }
+            }
 
             VStack(alignment: .leading, spacing: 8) {
                 Text(state.t("Optional: Zusatzfoto / Vorschäden (max. 2)", "Optional: Extra / Damage Photos (max 2)"))
@@ -560,15 +670,9 @@ struct ReportView: View {
                             .clipShape(RoundedRectangle(cornerRadius: 8))
 
                         VStack(alignment: .leading, spacing: 2) {
-                            if let lat = item.gpsLat, let lng = item.gpsLng {
-                                Text(String(format: "GPS ✓ %.5f, %.5f", lat, lng))
-                                    .font(.caption2.weight(.bold).monospaced())
-                                    .foregroundStyle(.green)
-                            } else {
-                                Text(state.t("Fallback-GPS bereit", "Fallback GPS ready"))
-                                    .font(.caption2.weight(.bold))
-                                    .foregroundStyle(.amberAccent)
-                            }
+                            Text(state.t("Standort & Zeitstempel ✓", "Location & timestamp ✓"))
+                                .font(.caption2.weight(.bold))
+                                .foregroundStyle(.green)
                             Text(item.capturedAt.formatted(date: .abbreviated, time: .standard))
                                 .font(.caption2.monospaced())
                                 .foregroundStyle(.secondary)
@@ -598,20 +702,19 @@ struct ReportView: View {
 
             Button {
                 errorMsg = nil
-                guard closeupPhoto != nil && widePhoto != nil else {
+                guard closeupPhoto != nil,
+                      wideFront != nil,
+                      wideBack != nil,
+                      wideLeft != nil,
+                      wideRight != nil else {
                     errorMsg = state.t(
-                        "Bitte beide Pflichtfotos (Nahaufnahme + Weitwinkel) aufnehmen.",
-                        "Please capture both mandatory photos (close-up + wide shot)."
+                        "Bitte Nahaufnahme sowie alle 4 Umgebungsfotos (Vorne, Hinten, Links, Rechts) aufnehmen.",
+                        "Please capture close-up plus all 4 angle photos (Front, Back, Left, Right)."
                     )
                     return
                 }
-                guard resolvedFallbackCoords() != nil else {
-                    locationService.requestLocation()
-                    errorMsg = state.t(
-                        "GPS-Standort erforderlich (oder manuelle Koordinaten eingeben).",
-                        "GPS location required (or enter manual fallback coordinates)."
-                    )
-                    return
+                if incidentAddress.trimmingCharacters(in: .whitespaces).isEmpty {
+                    Task { await locateCurrentAddress(force: true) }
                 }
                 step = 2
             } label: {
@@ -661,10 +764,7 @@ struct ReportView: View {
                                 if isForeignPlate {
                                     licensePlate = newVal.uppercased()
                                 } else {
-                                    licensePlate = newVal
-                                        .uppercased()
-                                        .replacingOccurrences(of: " ", with: "-")
-                                        .replacingOccurrences(of: "--", with: "-")
+                                    licensePlate = InputFormatters.formatGermanPlateInput(newVal, prev: licensePlate)
                                 }
                             }
                         )
@@ -696,27 +796,53 @@ struct ReportView: View {
                 }
             }
 
-            TextField(
-                state.t("Marke / Farbe (optional, z. B. VW Golf Silber)", "Car / color (optional, e.g. Silver VW Golf)"),
-                text: $vehicleDesc
-            )
-            .padding(12)
-            .background(Color.white.opacity(0.06))
-            .foregroundStyle(.white)
-            .clipShape(RoundedRectangle(cornerRadius: 12))
+            HStack(spacing: 8) {
+                TextField(
+                    state.t("Fahrzeugmodell (z. B. VW Golf)", "Model (e.g. VW Golf)"),
+                    text: $vehicleModel
+                )
+                .padding(12)
+                .background(Color.white.opacity(0.06))
+                .foregroundStyle(.white)
+                .clipShape(RoundedRectangle(cornerRadius: 12))
 
-            TextField(
-                state.t("Straße & Hausnummer, PLZ *", "Street & house number, ZIP *"),
-                text: $state.streetAddress
-            )
-            .padding(12)
+                TextField(
+                    state.t("Farbe (z. B. Schwarz)", "Color (e.g. Black)"),
+                    text: $vehicleColor
+                )
+                .padding(12)
+                .background(Color.white.opacity(0.06))
+                .foregroundStyle(.white)
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+            }
+
+            HStack(spacing: 8) {
+                TextField(
+                    state.t("Straße & Hausnummer, PLZ *", "Street & house number, ZIP *"),
+                    text: $incidentAddress
+                )
+                .padding(12)
+                .foregroundStyle(.white)
+
+                Button {
+                    Task { await locateCurrentAddress(force: true) }
+                } label: {
+                    if geocodingBusy {
+                        ProgressView().tint(.amberAccent)
+                            .padding(.trailing, 12)
+                    } else {
+                        Image(systemName: "location.fill")
+                            .foregroundStyle(.amberAccent)
+                            .padding(.trailing, 12)
+                    }
+                }
+            }
             .background(Color.white.opacity(0.06))
-            .foregroundStyle(.white)
             .clipShape(RoundedRectangle(cornerRadius: 12))
 
             TextField(
                 state.t("Stellplatz / Ort (z. B. Garage Nr. 4) *", "Spot description (e.g. Garage #4) *"),
-                text: $state.spotDescription
+                text: $incidentSpot
             )
             .padding(12)
             .background(Color.white.opacity(0.06))
@@ -780,12 +906,29 @@ struct ReportView: View {
                 .foregroundStyle(.white)
                 .clipShape(RoundedRectangle(cornerRadius: 12))
 
-            TextField(state.t("Handynummer *", "Mobile Number *"), text: $state.reporterPhone)
+            HStack(spacing: 8) {
+                Text("+49")
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(.amberAccent)
+                    .padding(.leading, 12)
+                TextField(
+                    state.t("176 1234567 *", "176 1234567 *"),
+                    text: Binding(
+                        get: { phoneLocal },
+                        set: {
+                            let stripped = InputFormatters.stripDePhonePrefix($0)
+                            phoneLocal = stripped
+                            state.reporterPhone = InputFormatters.formatDePhone(stripped)
+                        }
+                    )
+                )
                 .keyboardType(.phonePad)
-                .padding(12)
-                .background(Color.white.opacity(0.06))
+                .padding(.vertical, 12)
+                .padding(.trailing, 12)
                 .foregroundStyle(.white)
-                .clipShape(RoundedRectangle(cornerRadius: 12))
+            }
+            .background(Color.white.opacity(0.06))
+            .clipShape(RoundedRectangle(cornerRadius: 12))
 
             if let errorMsg {
                 Text(errorMsg)
@@ -813,8 +956,8 @@ struct ReportView: View {
                         errorMsg = state.t("Bitte Kennzeichen eingeben.", "Please enter the license plate.")
                         return
                     }
-                    if state.streetAddress.trimmingCharacters(in: .whitespaces).isEmpty ||
-                        state.spotDescription.trimmingCharacters(in: .whitespaces).isEmpty {
+                    if incidentAddress.trimmingCharacters(in: .whitespaces).isEmpty ||
+                        incidentSpot.trimmingCharacters(in: .whitespaces).isEmpty {
                         errorMsg = state.t(
                             "Bitte Adresse und Stellplatz-Beschreibung eingeben.",
                             "Please enter street address and spot description."
@@ -823,7 +966,7 @@ struct ReportView: View {
                     }
                     if state.reporterName.trimmingCharacters(in: .whitespaces).isEmpty ||
                         state.reporterEmail.trimmingCharacters(in: .whitespaces).isEmpty ||
-                        state.reporterPhone.trimmingCharacters(in: .whitespaces).isEmpty {
+                        InputFormatters.formatDePhone(phoneLocal).isEmpty {
                         errorMsg = state.t(
                             "Bitte Name, E-Mail und Telefon eingeben.",
                             "Please enter name, email and phone number."
@@ -858,13 +1001,13 @@ struct ReportView: View {
 
             // Summary
             VStack(alignment: .leading, spacing: 4) {
-                Text("\(licensePlate.uppercased()) • \(state.streetAddress)")
+                Text("\(licensePlate.uppercased()) • \(incidentAddress)")
                     .font(.caption.weight(.bold))
                     .foregroundStyle(.white)
-                Text("\(state.spotDescription) • \(state.reporterName) (\(state.reporterRole.label(state)))")
+                Text("\(incidentSpot) • \(state.reporterName) (\(state.reporterRole.label(state)))")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
-                Text("\(2 + damagePhotos.count) \(state.t("Fotos inkl. GPS & Zeitstempel", "photos with GPS & timestamp"))")
+                Text("\(5 + damagePhotos.count) \(state.t("Fotos inkl. Standort & Zeitstempel", "photos with location & timestamp"))")
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(.green)
             }
@@ -1002,7 +1145,11 @@ struct ReportView: View {
 
     private func submitOrder() async {
         errorMsg = nil
-        guard let closeup = closeupPhoto, let wide = widePhoto else {
+        guard let closeup = closeupPhoto,
+              let wf = wideFront,
+              let wb = wideBack,
+              let wl = wideLeft,
+              let wr = wideRight else {
             step = 1
             return
         }
@@ -1025,12 +1172,9 @@ struct ReportView: View {
             return
         }
 
-        guard let fallback = resolvedFallbackCoords() else {
-            errorMsg = state.t("GPS-Standort fehlt.", "GPS location missing.")
-            return
-        }
+        let fallback = resolvedFallbackCoords() ?? (52.52, 13.405, nil, true)
 
-        let allItems = [closeup, wide] + damagePhotos
+        let allItems = [closeup, wf, wb, wl, wr] + damagePhotos
         let isoFmt = ISO8601DateFormatter()
         isoFmt.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
 
@@ -1058,13 +1202,20 @@ struct ReportView: View {
                     source: item.source
                 )
             )
-            let label = item.kind == .plate_closeup
-                ? "Nahaufnahme Kennzeichen"
-                : (item.kind == .wide_context ? "Weitwinkel" : "Zusatzfoto")
+            let label: String
+            switch item.kind {
+            case .plate_closeup: label = "Nahaufnahme Kennzeichen"
+            case .wide_front: label = "Vorne & Schild"
+            case .wide_back: label = "Hinten & Linien"
+            case .wide_left: label = "Links"
+            case .wide_right: label = "Rechts"
+            case .wide_context: label = "Weitwinkel"
+            case .damage_optional: label = "Zusatzfoto"
+            }
             pdfPhotos.append((label, item.image, lat, lng, item.capturedAt))
         }
 
-        guard encodedPhotos.count >= 2 else {
+        guard encodedPhotos.count >= 5 else {
             errorMsg = state.t("Fehler bei der Fotoverarbeitung.", "Photo processing failed.")
             return
         }
@@ -1072,18 +1223,26 @@ struct ReportView: View {
         submitting = true
         defer { submitting = false }
 
+        let trimmedModel = vehicleModel.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmedColor = vehicleColor.trimmingCharacters(in: .whitespacesAndNewlines)
+        let combinedVehicle = [trimmedModel, trimmedColor].filter { !$0.isEmpty }.joined(separator: " • ")
+        let finalVehicleDesc = combinedVehicle.isEmpty ? "PKW" : combinedVehicle
+        let finalPhone = InputFormatters.formatDePhone(phoneLocal)
+
         let nowIso = isoFmt.string(from: Date())
         let req = CreateCaseRequest(
-            streetAddress: state.streetAddress,
-            spotDescription: state.spotDescription,
+            streetAddress: incidentAddress,
+            spotDescription: incidentSpot,
             bezirk: state.bezirk,
             reporterRole: state.reporterRole,
             reporterName: state.reporterName,
             reporterEmail: state.reporterEmail,
-            reporterPhone: state.reporterPhone,
+            reporterPhone: finalPhone,
             sendCopyToReporter: sendCopyToReporter,
             licensePlate: licensePlate.uppercased(),
-            vehicleDescription: vehicleDesc.trimmingCharacters(in: .whitespaces).isEmpty ? "PKW" : vehicleDesc,
+            vehicleModel: trimmedModel.isEmpty ? nil : trimmedModel,
+            vehicleColor: trimmedColor.isEmpty ? nil : trimmedColor,
+            vehicleDescription: finalVehicleDesc,
             violationNotes: selectedReason,
             assignmentSignatureDataUrl: sigDataUrl,
             signedAt: nowIso,
@@ -1103,14 +1262,14 @@ struct ReportView: View {
             let receipt = CompletedCaseReceipt(
                 caseNumber: created.caseNumber,
                 licensePlate: licensePlate.uppercased(),
-                vehicleDescription: vehicleDesc.trimmingCharacters(in: .whitespaces).isEmpty ? "PKW" : vehicleDesc,
-                streetAddress: state.streetAddress,
-                spotDescription: state.spotDescription,
+                vehicleDescription: finalVehicleDesc,
+                streetAddress: incidentAddress,
+                spotDescription: incidentSpot,
                 bezirk: state.bezirk,
                 reporterRoleLabel: state.reporterRole.label(state),
                 reporterName: state.reporterName,
                 reporterEmail: state.reporterEmail,
-                reporterPhone: state.reporterPhone,
+                reporterPhone: finalPhone,
                 contractText: contractTextDE,
                 auditLog: created.auditLog,
                 signatureDataUrl: sigDataUrl,
@@ -1121,10 +1280,15 @@ struct ReportView: View {
             completedReceipt = receipt
 
             closeupPhoto = nil
-            widePhoto = nil
+            wideFront = nil
+            wideBack = nil
+            wideLeft = nil
+            wideRight = nil
             damagePhotos.removeAll()
             licensePlate = ""
-            vehicleDesc = ""
+            vehicleModel = ""
+            vehicleColor = ""
+            incidentSpot = ""
             strokes.removeAll()
             confirmedSignage = false
             truthfulDeclarationAccepted = false

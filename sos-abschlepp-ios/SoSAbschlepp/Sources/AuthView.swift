@@ -39,8 +39,8 @@ struct AuthView: View {
                     headerBanner
 
                     Picker("Mode", selection: $mode) {
-                        Text(state.t("Konto erstellen", "Create Account")).tag(AuthMode.register)
                         Text(state.t("Anmelden", "Sign In")).tag(AuthMode.login)
+                        Text(state.t("Registrieren", "Register")).tag(AuthMode.register)
                     }
                     .pickerStyle(.segmented)
 
@@ -104,7 +104,7 @@ struct AuthView: View {
             .onAppear {
                 if email.isEmpty { email = state.reporterEmail }
                 if fullName.isEmpty { fullName = state.reporterName }
-                if phone.isEmpty { phone = state.reporterPhone }
+                if phone.isEmpty { phone = InputFormatters.stripDePhonePrefix(state.reporterPhone) }
                 if streetAddress.isEmpty { streetAddress = state.streetAddress }
                 if spotDescription.isEmpty { spotDescription = state.spotDescription }
             }
@@ -126,8 +126,8 @@ struct AuthView: View {
 
             Text(
                 state.t(
-                    "Bitte erstellen Sie einmalig ein Konto oder melden Sie sich an, damit Ihre § 398 BGB Abtretungs-PDFs, Einsatz-Updates und Ihr Stellplatz sicher zugeordnet werden.",
-                    "Please register once or sign in so your § 398 BGB PDF contracts, dispatch updates, and parking spot are securely linked to your account."
+                    "Bitte melden Sie sich an oder registrieren Sie sich einmalig, damit Ihre § 398 BGB Abtretungs-PDFs und Einsatz-Updates Ihrem Konto zugeordnet werden.",
+                    "Please sign in or register once so your § 398 BGB PDF contracts and dispatch updates are securely linked to your account."
                 )
             )
             .font(.caption)
@@ -172,12 +172,25 @@ struct AuthView: View {
                 .foregroundStyle(.white)
                 .clipShape(RoundedRectangle(cornerRadius: 12))
 
-            TextField(state.t("Handynummer *", "Mobile Number *"), text: $phone)
+            HStack(spacing: 8) {
+                Text("+49")
+                    .font(.subheadline.weight(.bold))
+                    .foregroundStyle(.amberAccent)
+                    .padding(.leading, 12)
+                TextField(
+                    state.t("176 1234567 *", "176 1234567 *"),
+                    text: Binding(
+                        get: { phone },
+                        set: { phone = InputFormatters.stripDePhonePrefix($0) }
+                    )
+                )
                 .keyboardType(.phonePad)
-                .padding(12)
-                .background(Color.white.opacity(0.06))
+                .padding(.vertical, 12)
+                .padding(.trailing, 12)
                 .foregroundStyle(.white)
-                .clipShape(RoundedRectangle(cornerRadius: 12))
+            }
+            .background(Color.white.opacity(0.06))
+            .clipShape(RoundedRectangle(cornerRadius: 12))
 
             SecureField(state.t("Passwort (min. 6 Zeichen) *", "Password (min. 6 chars) *"), text: $password)
                 .padding(12)
@@ -185,13 +198,13 @@ struct AuthView: View {
                 .foregroundStyle(.white)
                 .clipShape(RoundedRectangle(cornerRadius: 12))
 
-            TextField(state.t("Adresse in Berlin (Straße, Nr., PLZ) *", "Berlin Address (Street, No., ZIP) *"), text: $streetAddress)
+            TextField(state.t("Wohnadresse (Straße & Hausnr.) *", "Home Address (Street & No.) *"), text: $streetAddress)
                 .padding(12)
                 .background(Color.white.opacity(0.06))
                 .foregroundStyle(.white)
                 .clipShape(RoundedRectangle(cornerRadius: 12))
 
-            TextField(state.t("Stellplatz / Ort (z. B. Garage Nr. 4) *", "Spot / Area (e.g. Garage #4) *"), text: $spotDescription)
+            TextField(state.t("Wohnort / PLZ (z. B. 10627 Berlin) *", "City / ZIP (e.g. 10627 Berlin) *"), text: $spotDescription)
                 .padding(12)
                 .background(Color.white.opacity(0.06))
                 .foregroundStyle(.white)
@@ -408,7 +421,7 @@ struct AuthView: View {
         errorMsg = nil
         let cleanEmail = email.trimmingCharacters(in: .whitespacesAndNewlines)
         let cleanName = fullName.trimmingCharacters(in: .whitespacesAndNewlines)
-        let cleanPhone = phone.trimmingCharacters(in: .whitespacesAndNewlines)
+        let cleanPhone = InputFormatters.formatDePhone(phone)
         let cleanAddr = streetAddress.trimmingCharacters(in: .whitespacesAndNewlines)
         let cleanSpot = spotDescription.trimmingCharacters(in: .whitespacesAndNewlines)
 

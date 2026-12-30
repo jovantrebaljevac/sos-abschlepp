@@ -19,12 +19,16 @@ import { useLang } from "@/components/LanguageProvider";
 import { BERLIN_BEZIRKE } from "@/lib/i18n";
 import type { DriverLookupResult } from "@/lib/types";
 
-function formatGermanPlateInput(raw: string): string {
-  return raw
+function formatGermanPlateInput(raw: string, prev: string = ""): string {
+  let cleaned = raw
     .toUpperCase()
     .replace(/\s+/g, "-")
     .replace(/[^A-ZÄÖÜ0-9-]/g, "")
     .replace(/-{2,}/g, "-");
+  if (cleaned.length > prev.length) {
+    cleaned = cleaned.replace(/^([A-ZÄÖÜ]{1,3}-[A-ZÄÖÜ]{1,2})(\d)/, "$1-$2");
+  }
+  return cleaned;
 }
 
 function EuPlateBadge({ foreign }: { foreign: boolean }) {
@@ -111,7 +115,7 @@ export default function AbgeschlepptPage() {
     if (isForeignPlate) {
       setQuery(value.toUpperCase());
     } else {
-      setQuery(formatGermanPlateInput(value));
+      setQuery(formatGermanPlateInput(value, query));
     }
     setLookupError(null);
   }
@@ -192,6 +196,9 @@ export default function AbgeschlepptPage() {
     setWBusy(true);
     setWError(null);
     setWResult(null);
+    const normalizedWPhone = wPhone.trim()
+      ? `+49 ${wPhone.replace(/^\s*(?:\+49|0049)\s*/, "").trim().replace(/^0+/, "")}`
+      : "";
     try {
       const res = await fetch("/api/lookup", {
         method: "POST",
@@ -200,7 +207,7 @@ export default function AbgeschlepptPage() {
           caseNumberOrPlate: wCaseOrPlate,
           driverName: wName,
           driverEmail: wEmail,
-          driverPhone: wPhone,
+          driverPhone: normalizedWPhone,
           reason: wReason,
         }),
       });
@@ -522,13 +529,20 @@ export default function AbgeschlepptPage() {
                 placeholder={t("E-Mail für Rückmeldung *", "Email for reply *")}
                 className="rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white outline-none focus:border-amber-500"
               />
-              <input
-                type="tel"
-                value={wPhone}
-                onChange={(e) => setWPhone(e.target.value)}
-                placeholder={t("Telefon (optional)", "Phone (optional)")}
-                className="rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white outline-none focus:border-amber-500"
-              />
+              <div className="flex overflow-hidden rounded-xl border border-slate-700 bg-slate-950 focus-within:border-amber-500">
+                <span className="flex items-center border-r border-slate-800 bg-slate-900 px-3 text-sm font-bold text-amber-400">
+                  +49
+                </span>
+                <input
+                  type="tel"
+                  value={wPhone}
+                  onChange={(e) =>
+                    setWPhone(e.target.value.replace(/^\s*(?:\+49|0049)\s*/, ""))
+                  }
+                  placeholder={t("176 1234567 (optional)", "176 1234567 (optional)")}
+                  className="min-w-0 flex-1 bg-transparent px-3 py-2.5 text-sm text-white outline-none"
+                />
+              </div>
             </div>
 
             <textarea

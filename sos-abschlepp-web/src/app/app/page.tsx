@@ -65,6 +65,27 @@ interface GpsFix {
   acquiredAt: string;
 }
 
+function formatGermanPlateInput(raw: string, prev: string = ""): string {
+  let cleaned = raw
+    .toUpperCase()
+    .replace(/\s+/g, "-")
+    .replace(/[^A-ZÄÖÜ0-9-]/g, "")
+    .replace(/-{2,}/g, "-");
+  if (cleaned.length > prev.length) {
+    cleaned = cleaned.replace(/^([A-ZÄÖÜ]{1,3}-[A-ZÄÖÜ]{1,2})(\d)/, "$1-$2");
+  }
+  return cleaned;
+}
+
+function stripDePrefix(phone: string): string {
+  return phone.replace(/^\s*(?:\+49|0049)\s*/, "").trim();
+}
+
+function formatDePhone(localInput: string): string {
+  const cleaned = localInput.replace(/[^\d\s-]/g, "").trim().replace(/^0+/, "");
+  return cleaned ? `+49 ${cleaned}` : "";
+}
+
 function compressImageFile(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -82,7 +103,7 @@ function compressImageFile(file: File): Promise<string> {
           return;
         }
         ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        resolve(canvas.toDataURL("image/jpeg", 0.72));
+        resolve(canvas.toDataURL("image/jpeg", 0.68));
       };
       img.onerror = reject;
       img.src = String(reader.result);
@@ -109,7 +130,10 @@ export default function MelderWizardPage() {
 
   // Step 1: Mandatory 2 photos + optional damage photo + GPS
   const [closeupPhoto, setCloseupPhoto] = useState<DraftPhoto | null>(null);
-  const [widePhoto, setWidePhoto] = useState<DraftPhoto | null>(null);
+  const [wideFront, setWideFront] = useState<DraftPhoto | null>(null);
+  const [wideBack, setWideBack] = useState<DraftPhoto | null>(null);
+  const [wideLeft, setWideLeft] = useState<DraftPhoto | null>(null);
+  const [wideRight, setWideRight] = useState<DraftPhoto | null>(null);
   const [damagePhotos, setDamagePhotos] = useState<DraftPhoto[]>([]);
 
   const [gpsFix, setGpsFix] = useState<GpsFix | null>(null);
@@ -117,19 +141,22 @@ export default function MelderWizardPage() {
   const [gpsDeniedOrFailed, setGpsDeniedOrFailed] = useState(false);
   const [manualLat, setManualLat] = useState("52.52000");
   const [manualLng, setManualLng] = useState("13.40500");
+  const [geocodingBusy, setGeocodingBusy] = useState(false);
 
   // Step 2: Location, vehicle & Reporter role/contact
   const [streetAddress, setStreetAddress] = useState("");
   const [spotDescription, setSpotDescription] = useState("");
   const [bezirk, setBezirk] = useState<string>("Mitte");
+  const [isForeignPlate, setIsForeignPlate] = useState(false);
   const [licensePlate, setLicensePlate] = useState("");
-  const [vehicleDescription, setVehicleDescription] = useState("");
+  const [vehicleModel, setVehicleModel] = useState("");
+  const [vehicleColor, setVehicleColor] = useState("");
   const [violationNotes, setViolationNotes] = useState(PRESET_REASONS_DE[0]);
 
   const [reporterRole, setReporterRole] = useState<ReporterRole>("eigentuemer");
   const [reporterName, setReporterName] = useState("");
   const [reporterEmail, setReporterEmail] = useState("");
-  const [reporterPhone, setReporterPhone] = useState("");
+  const [reporterPhoneLocal, setReporterPhoneLocal] = useState("");
 
   // Step 3: Contract, false-report clause, signature & audit
   const [confirmedSignage, setConfirmedSignage] = useState(false);
@@ -174,7 +201,10 @@ export default function MelderWizardPage() {
               }
             : p;
         setCloseupPhoto((prev) => applyFix(prev));
-        setWidePhoto((prev) => applyFix(prev));
+        setWideFront((prev) => applyFix(prev));
+        setWideBack((prev) => applyFix(prev));
+        setWideLeft((prev) => applyFix(prev));
+        setWideRight((prev) => applyFix(prev));
         setDamagePhotos((prev) =>
           prev.map((item) => applyFix(item) ?? item)
         );
@@ -186,6 +216,35 @@ export default function MelderWizardPage() {
       { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 }
     );
   }, []);
+
+  const locateAddressFromGps = useCallback(
+    async (coordsOverride?: { lat: number; lng: number }) => {
+      const coords =
+        coordsOverride ??
+        (gpsFix
+          ? { lat: gpsFix.lat, lng: gpsFix.lng }
+          : {
+              lat: Number(manualLat.replace(",", ".")) || 52.52,
+              lng: Number(manualLng.replace(",", ".")) || 13.405,
+            });
+      setGeocodingBusy(true);
+      try {
+        const res = await fetch(
+          `/api/geocode?lat=${encodeURIComponent(coords.lat)}&lng=${encodeURIComponent(coords.lng)}`
+        );
+        if (res.ok) {
+          const data = (await res.json()) as { address?: string; bezirk?: string };
+          if (data.address) setStreetAddress(data.address);
+          if (data.bezirk) setBezirk(data.bezirk);
+        }
+      } catch {
+        // ignore reverse-geocode error
+      } finally {
+        setGeocodingBusy(false);
+      }
+    },
+    [gpsFix, manualLat, manualLng]
+  );
 
   useEffect(() => {
     try {
@@ -203,7 +262,7 @@ export default function MelderWizardPage() {
         queueMicrotask(() => {
           if (p.reporterName) setReporterName(p.reporterName);
           if (p.reporterEmail) setReporterEmail(p.reporterEmail);
-          if (p.reporterPhone) setReporterPhone(p.reporterPhone);
+          if (p.reporterPhone) setReporterPhoneLocal(stripDePrefix(p.reporterPhone));
           if (p.reporterRole) setReporterRole(p.reporterRole);
           if (p.streetAddress) setStreetAddress(p.streetAddress);
           if (p.spotDescription) setSpotDescription(p.spotDescription);
@@ -295,9 +354,18 @@ export default function MelderWizardPage() {
     if (kind === "plate_closeup") {
       const processed = await processUploadedFile(files[0], "plate_closeup");
       setCloseupPhoto(processed);
-    } else if (kind === "wide_context") {
-      const processed = await processUploadedFile(files[0], "wide_context");
-      setWidePhoto(processed);
+    } else if (kind === "wide_front") {
+      const processed = await processUploadedFile(files[0], "wide_front");
+      setWideFront(processed);
+    } else if (kind === "wide_back") {
+      const processed = await processUploadedFile(files[0], "wide_back");
+      setWideBack(processed);
+    } else if (kind === "wide_left") {
+      const processed = await processUploadedFile(files[0], "wide_left");
+      setWideLeft(processed);
+    } else if (kind === "wide_right") {
+      const processed = await processUploadedFile(files[0], "wide_right");
+      setWideRight(processed);
     } else {
       const processed = await Promise.all(
         files.slice(0, 2).map((f) => processUploadedFile(f, "damage_optional"))
@@ -322,35 +390,42 @@ export default function MelderWizardPage() {
           }
         : p;
     setCloseupPhoto((prev) => patch(prev));
-    setWidePhoto((prev) => patch(prev));
+    setWideFront((prev) => patch(prev));
+    setWideBack((prev) => patch(prev));
+    setWideLeft((prev) => patch(prev));
+    setWideRight((prev) => patch(prev));
     setDamagePhotos((prev) => prev.map((item) => patch(item) ?? item));
   }
 
   function goToStep2() {
     setError(null);
-    if (!closeupPhoto || !widePhoto) {
+    if (!closeupPhoto || !wideFront || !wideBack || !wideLeft || !wideRight) {
       setError(
         t(
-          "Bitte beide Pflichtfotos aufnehmen: (1) Nahaufnahme Fahrzeug/Kennzeichen und (2) Weitwinkel (Parklinien/Schild).",
-          "Please upload both mandatory photos: (1) close-up plate and (2) wide context (parking lines/sign)."
+          "Bitte alle 5 Pflichtfotos aufnehmen: (1) Nahaufnahme Kennzeichen sowie Vorne, Hinten, Links & Rechts (inkl. Parkplatz/Schild).",
+          "Please capture all 5 required photos: close-up plate plus Front, Back, Left & Right views."
         )
       );
       return;
     }
     applyManualFallbackToPhotos();
     const coords = getResolvedCoords();
-    const cLat = closeupPhoto.gpsLat ?? coords?.lat ?? null;
-    const cLng = closeupPhoto.gpsLng ?? coords?.lng ?? null;
-    const wLat = widePhoto.gpsLat ?? coords?.lat ?? null;
-    const wLng = widePhoto.gpsLng ?? coords?.lng ?? null;
-    if (cLat === null || cLng === null || wLat === null || wLng === null) {
+    const required = [closeupPhoto, wideFront, wideBack, wideLeft, wideRight];
+    if (
+      required.some(
+        (p) => (p.gpsLat ?? coords?.lat ?? null) === null || (p.gpsLng ?? coords?.lng ?? null) === null
+      )
+    ) {
       setError(
         t(
-          "GPS-Koordinaten fehlen. Bitte GPS im Browser erlauben oder die manuelle Koordinaten-Eingabe nutzen.",
-          "GPS coordinates missing. Please allow browser GPS or enter fallback coordinates."
+          "Standortdaten fehlen. Bitte Standort im Browser erlauben.",
+          "Location permission missing. Please allow browser location."
         )
       );
       return;
+    }
+    if (!streetAddress.trim() && coords) {
+      void locateAddressFromGps({ lat: coords.lat, lng: coords.lng });
     }
     setStep(2);
   }
@@ -373,12 +448,12 @@ export default function MelderWizardPage() {
     if (
       !reporterName.trim() ||
       !reporterEmail.trim() ||
-      !reporterPhone.trim()
+      !formatDePhone(reporterPhoneLocal)
     ) {
       setError(
         t(
-          "Bitte Name, E-Mail und Handynummer für die Bestätigung eingeben.",
-          "Please enter your name, email address, and mobile number."
+          "Bitte Name, E-Mail und Handynummer (+49) für die Bestätigung eingeben.",
+          "Please enter your name, email address, and +49 mobile number."
         )
       );
       return;
@@ -388,7 +463,7 @@ export default function MelderWizardPage() {
 
   async function handleSubmit() {
     setError(null);
-    if (!closeupPhoto || !widePhoto) {
+    if (!closeupPhoto || !wideFront || !wideBack || !wideLeft || !wideRight) {
       setStep(1);
       return;
     }
@@ -421,7 +496,14 @@ export default function MelderWizardPage() {
     }
 
     const fallback = getResolvedCoords();
-    const allDrafts = [closeupPhoto, widePhoto, ...damagePhotos];
+    const allDrafts = [
+      closeupPhoto,
+      wideFront,
+      wideBack,
+      wideLeft,
+      wideRight,
+      ...damagePhotos,
+    ];
     const finalizedPhotos: EvidencePhoto[] = [];
 
     for (const d of allDrafts) {
@@ -430,8 +512,8 @@ export default function MelderWizardPage() {
       if (lat === null || lng === null) {
         setError(
           t(
-            "GPS-Metadaten fehlen. Bitte zu Schritt 1 zurückkehren.",
-            "GPS metadata missing. Please return to Step 1."
+            "Standort-Metadaten fehlen. Bitte zu Schritt 1 zurückkehren.",
+            "Location metadata missing. Please return to Step 1."
           )
         );
         return;
@@ -448,6 +530,11 @@ export default function MelderWizardPage() {
       });
     }
 
+    const fullPhone = formatDePhone(reporterPhoneLocal);
+    const combinedVehicle =
+      [vehicleModel.trim(), vehicleColor.trim()].filter(Boolean).join(" • ") ||
+      "PKW";
+
     setSubmitting(true);
     try {
       try {
@@ -456,7 +543,7 @@ export default function MelderWizardPage() {
           JSON.stringify({
             reporterName,
             reporterEmail,
-            reporterPhone,
+            reporterPhone: fullPhone,
             reporterRole,
             streetAddress,
             spotDescription,
@@ -480,10 +567,12 @@ export default function MelderWizardPage() {
           reporterRole,
           reporterName,
           reporterEmail,
-          reporterPhone,
+          reporterPhone: fullPhone,
           sendCopyToReporter,
           licensePlate,
-          vehicleDescription: vehicleDescription.trim() || "PKW",
+          vehicleModel: vehicleModel.trim(),
+          vehicleColor: vehicleColor.trim(),
+          vehicleDescription: combinedVehicle,
           violationNotes,
           assignmentSignatureDataUrl: signature,
           signedAt,
@@ -523,14 +612,14 @@ export default function MelderWizardPage() {
       const caseObj: CaseReport = {
         caseNumber: data.case?.caseNumber ?? "BER",
         licensePlate: licensePlate.toUpperCase(),
-        vehicleDescription: vehicleDescription.trim() || "PKW",
+        vehicleDescription: combinedVehicle,
         streetAddress,
         spotDescription,
         bezirk,
         reporterRole,
         reporterName,
         reporterEmail,
-        reporterPhone,
+        reporterPhone: fullPhone,
         violationNotes,
         photos: finalizedPhotos,
         assignmentSignatureDataUrl: signature,
@@ -555,10 +644,14 @@ export default function MelderWizardPage() {
       );
 
       setCloseupPhoto(null);
-      setWidePhoto(null);
+      setWideFront(null);
+      setWideBack(null);
+      setWideLeft(null);
+      setWideRight(null);
       setDamagePhotos([]);
       setLicensePlate("");
-      setVehicleDescription("");
+      setVehicleModel("");
+      setVehicleColor("");
       setSignature("");
       setConfirmedSignage(false);
       setTruthfulDeclarationAccepted(false);
@@ -575,8 +668,58 @@ export default function MelderWizardPage() {
   const roleLabels: Record<ReporterRole, string> = {
     eigentuemer: t("Eigentümer", "Property Owner"),
     mieter: t("Mieter", "Tenant"),
-    hausverwaltung: t("Hausverwaltung", "Property Manager"),
+    hausverwaltung: t("Betreiber", "Operator"),
   };
+
+  const resolvedMapCoords = getResolvedCoords() ?? {
+    lat: 52.52,
+    lng: 13.405,
+    fallback: true,
+  };
+  const mapDeltaLng = 0.004;
+  const mapDeltaLat = 0.0025;
+  const osmEmbedUrl = `https://www.openstreetmap.org/export/embed.html?bbox=${(
+    resolvedMapCoords.lng - mapDeltaLng
+  ).toFixed(5)},${(resolvedMapCoords.lat - mapDeltaLat).toFixed(5)},${(
+    resolvedMapCoords.lng + mapDeltaLng
+  ).toFixed(5)},${(resolvedMapCoords.lat + mapDeltaLat).toFixed(
+    5
+  )}&layer=mapnik&marker=${resolvedMapCoords.lat.toFixed(5)},${resolvedMapCoords.lng.toFixed(5)}`;
+  const googleMapsOpenUrl = `https://www.google.com/maps/search/?api=1&query=${resolvedMapCoords.lat.toFixed(
+    6
+  )},${resolvedMapCoords.lng.toFixed(6)}`;
+
+  const wideFourSlots: Array<{
+    kind: "wide_front" | "wide_back" | "wide_left" | "wide_right";
+    label: string;
+    photo: DraftPhoto | null;
+    clear: () => void;
+  }> = [
+    {
+      kind: "wide_front",
+      label: t("Vorne (Front & Schild) *", "Front & Sign *"),
+      photo: wideFront,
+      clear: () => setWideFront(null),
+    },
+    {
+      kind: "wide_back",
+      label: t("Hinten (Heck & Linien) *", "Back & Lines *"),
+      photo: wideBack,
+      clear: () => setWideBack(null),
+    },
+    {
+      kind: "wide_left",
+      label: t("Links (Linke Seite) *", "Left Side *"),
+      photo: wideLeft,
+      clear: () => setWideLeft(null),
+    },
+    {
+      kind: "wide_right",
+      label: t("Rechts (Rechte Seite) *", "Right Side *"),
+      photo: wideRight,
+      clear: () => setWideRight(null),
+    },
+  ];
 
   if (completedReport) {
     return (
@@ -651,7 +794,7 @@ export default function MelderWizardPage() {
       <div className="mb-6">
         <div className="grid grid-cols-3 gap-2 text-center text-[11px] font-bold leading-tight text-slate-400 sm:text-xs">
           <span className={step >= 1 ? "text-amber-400" : ""}>
-            1. {t("2 Pflichtfotos & GPS", "2 Photos & GPS")}
+            1. {t("5 Pflichtfotos & Karte", "5 Photos & Map")}
           </span>
           <span className={step >= 2 ? "text-amber-400" : ""}>
             2. {t("Daten & Besitzrecht", "Details & Rights")}
@@ -680,17 +823,17 @@ export default function MelderWizardPage() {
         <div className="rounded-3xl border border-slate-800 bg-slate-900/70 p-4 sm:p-6 space-y-5">
           <div>
             <h1 className="text-2xl font-extrabold text-white">
-              {t("1. Fotos & GPS-Beweissicherung", "1. Photos & GPS Verification")}
+              {t("1. Fotos & Standortkarte", "1. Photos & Location Map")}
             </h1>
             <p className="mt-1 text-sm text-slate-400">
               {t(
-                "Erforderlich: 1 Nahaufnahme (Kennzeichen) + 1 Weitwinkel (Parkplatz/Schild).",
-                "Required: 1 close-up (license plate) + 1 wide shot (parking lines/sign)."
+                "Erforderlich: 1 Nahaufnahme (Kennzeichen) + 4 Fahrzeug-/Umgebungsfotos (Vorne, Hinten, Links, Rechts inkl. Schild).",
+                "Required: 1 close-up (plate) + 4 view photos (Front, Back, Left, Right incl. sign)."
               )}
             </p>
           </div>
 
-          {/* Mandatory GPS banner with fallback */}
+          {/* Map Card without raw GPS numbers */}
           <div
             className={`space-y-3 rounded-2xl border p-3.5 text-xs ${
               gpsFix
@@ -699,37 +842,39 @@ export default function MelderWizardPage() {
             }`}
           >
             <div className="flex items-center justify-between gap-2">
-              <div className="space-y-0.5">
-                <div className="flex items-center gap-1.5 font-bold">
-                  <LocateFixed className="h-4 w-4 shrink-0" />
-                  {gpsFix
-                    ? t("GPS-Standort verifiziert", "GPS Location Verified")
-                    : t("GPS-Standort (oder Fallback)", "GPS Location (or Fallback)")}
-                </div>
-                {gpsFix ? (
-                  <div className="font-mono text-[11px] opacity-90">
-                    {gpsFix.lat.toFixed(5)}, {gpsFix.lng.toFixed(5)}
-                    {typeof gpsFix.accuracyM === "number"
-                      ? ` (±${Math.round(gpsFix.accuracyM)} m)`
-                      : ""}
-                  </div>
-                ) : (
-                  <div className="text-[11px] opacity-90">
-                    {t(
-                      "Falls GPS im Browser blockiert ist, können Koordinaten unten manuell ergänzt werden.",
-                      "If browser GPS is blocked, enter fallback coordinates below."
-                    )}
-                  </div>
-                )}
+              <div className="flex items-center gap-1.5 font-bold">
+                <MapPin className="h-4 w-4 shrink-0" />
+                {gpsFix
+                  ? t("Standort auf Karte erfasst ✓", "Location Pinned on Map ✓")
+                  : t("Standortkarte (wird ermittelt…)", "Location Map (locating…)")}
               </div>
-              <button
-                type="button"
-                onClick={requestGps}
-                disabled={gpsBusy}
-                className="shrink-0 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-[11px] font-bold text-white hover:border-amber-400"
-              >
-                {gpsBusy ? "..." : t("GPS erfassen", "Get GPS")}
-              </button>
+              <div className="flex items-center gap-2">
+                <a
+                  href={googleMapsOpenUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="rounded-xl border border-amber-500/40 bg-slate-950 px-2.5 py-1.5 text-[11px] font-bold text-amber-300 hover:border-amber-400"
+                >
+                  {t("Karte öffnen", "Open Map")}
+                </a>
+                <button
+                  type="button"
+                  onClick={requestGps}
+                  disabled={gpsBusy}
+                  className="shrink-0 rounded-xl border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-[11px] font-bold text-white hover:border-amber-400"
+                >
+                  {gpsBusy ? "..." : t("Orten", "Locate")}
+                </button>
+              </div>
+            </div>
+
+            <div className="overflow-hidden rounded-xl border border-slate-800 bg-slate-950">
+              <iframe
+                title="SoS Abschlepp Standortkarte"
+                src={osmEmbedUrl}
+                className="h-40 w-full border-0"
+                loading="lazy"
+              />
             </div>
 
             {!gpsFix && gpsDeniedOrFailed && (
@@ -765,9 +910,7 @@ export default function MelderWizardPage() {
                 />
                 <div className="min-w-0 flex-1 text-[11px]">
                   <div className="font-bold text-emerald-300">
-                    {closeupPhoto.gpsLat !== null
-                      ? `GPS ✓ ${closeupPhoto.gpsLat.toFixed(5)}, ${closeupPhoto.gpsLng!.toFixed(5)}`
-                      : t("Fallback-GPS aktiv", "Fallback GPS ready")}
+                    {t("Standort & Zeitstempel gespeichert ✓", "Location & timestamp saved ✓")}
                   </div>
                   <div className="truncate font-mono text-slate-400">
                     {new Date(closeupPhoto.capturedAt).toLocaleString(
@@ -798,52 +941,56 @@ export default function MelderWizardPage() {
             )}
           </div>
 
-          {/* Photo Slot 2: Wide context */}
-          <div className="space-y-2">
+          {/* Photo Group 2: 4 Mandatory Surrounding / Vehicle Angles */}
+          <div className="space-y-2.5">
             <div className="text-xs font-bold text-white">
-              {t("Pflichtfoto 2: Weitwinkel (Linien, Garage oder Schild) *", "Mandatory Photo 2: Wide Shot (Lines, Garage or Sign) *")}
+              {t(
+                "2. Fahrzeug & Beschilderung (4 Pflichtfotos: Vorne, Hinten, Links, Rechts) *",
+                "2. Vehicle & Signage (4 Mandatory Photos: Front, Back, Left, Right) *"
+              )}
             </div>
-            {widePhoto ? (
-              <div className="flex items-center gap-3 rounded-xl border border-emerald-500/30 bg-slate-950 p-2.5">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={widePhoto.dataUrl}
-                  alt="Wide"
-                  className="h-14 w-20 rounded-lg object-cover"
-                />
-                <div className="min-w-0 flex-1 text-[11px]">
-                  <div className="font-bold text-emerald-300">
-                    {widePhoto.gpsLat !== null
-                      ? `GPS ✓ ${widePhoto.gpsLat.toFixed(5)}, ${widePhoto.gpsLng!.toFixed(5)}`
-                      : t("Fallback-GPS aktiv", "Fallback GPS ready")}
+            <div className="grid grid-cols-2 gap-2.5">
+              {wideFourSlots.map((slot) =>
+                slot.photo ? (
+                  <div
+                    key={slot.kind}
+                    className="relative overflow-hidden rounded-xl border border-emerald-500/40 bg-slate-950 p-1.5"
+                  >
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={slot.photo.dataUrl}
+                      alt={slot.label}
+                      className="h-24 w-full rounded-lg object-cover"
+                    />
+                    <div className="mt-1 truncate px-1 text-[10px] font-bold text-emerald-300">
+                      ✓ {slot.label}
+                    </div>
+                    <button
+                      type="button"
+                      onClick={slot.clear}
+                      className="absolute right-2 top-2 rounded bg-slate-950/85 p-1 text-rose-400"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
                   </div>
-                  <div className="truncate font-mono text-slate-400">
-                    {new Date(widePhoto.capturedAt).toLocaleString(
-                      lang === "de" ? "de-DE" : "en-GB"
-                    )}
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setWidePhoto(null)}
-                  className="rounded p-1.5 text-rose-400 hover:bg-slate-900"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </button>
-              </div>
-            ) : (
-              <label className="flex cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-amber-500/50 bg-amber-500/10 py-5 text-sm font-bold text-white hover:bg-amber-500/15">
-                <Camera className="h-5 w-5 text-amber-400" />
-                {t("Weitwinkelaufnahme aufnehmen / wählen", "Take / Choose Wide Photo")}
-                <input
-                  type="file"
-                  accept="image/*"
-                  capture="environment"
-                  onChange={(e) => handleSlotFile(e, "wide_context")}
-                  className="hidden"
-                />
-              </label>
-            )}
+                ) : (
+                  <label
+                    key={slot.kind}
+                    className="flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border-2 border-dashed border-amber-500/45 bg-amber-500/10 px-2 py-5 text-center text-xs font-bold text-white hover:bg-amber-500/15"
+                  >
+                    <Camera className="h-5 w-5 text-amber-400" />
+                    <span>{slot.label}</span>
+                    <input
+                      type="file"
+                      accept="image/*"
+                      capture="environment"
+                      onChange={(e) => handleSlotFile(e, slot.kind)}
+                      className="hidden"
+                    />
+                  </label>
+                )
+              )}
+            </div>
           </div>
 
           {/* Photo Slot 3: Optional damage/extra */}
@@ -917,27 +1064,64 @@ export default function MelderWizardPage() {
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-slate-300">
-              {t("Kennzeichen des Falschparkers *", "Vehicle License Plate *")}
-            </label>
-            <div className="mt-1.5 flex overflow-hidden rounded-xl border-2 border-slate-700 bg-white">
-              <div className="flex w-10 shrink-0 items-center justify-center bg-blue-700 text-xs font-extrabold text-white">
-                D
+            <div className="flex items-center justify-between">
+              <label className="block text-xs font-semibold text-slate-300">
+                {t("Kennzeichen des Falschparkers *", "Vehicle License Plate *")}
+              </label>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsForeignPlate((v) => !v);
+                  setLicensePlate("");
+                }}
+                className="text-[11px] font-semibold text-amber-400 hover:underline"
+              >
+                {isForeignPlate
+                  ? t("Deutsches (D)", "German (D)")
+                  : t("Ausländisches (INT)", "Foreign (INT)")}
+              </button>
+            </div>
+            <div className="mt-1.5 flex overflow-hidden rounded-xl border-2 border-slate-700 bg-white focus-within:border-amber-400">
+              <div
+                className={`flex w-10 shrink-0 items-center justify-center text-xs font-extrabold ${
+                  isForeignPlate ? "bg-slate-800 text-amber-400" : "bg-blue-700 text-white"
+                }`}
+              >
+                {isForeignPlate ? "INT" : "D"}
               </div>
               <input
                 value={licensePlate}
-                onChange={(e) => setLicensePlate(e.target.value.toUpperCase())}
-                placeholder="B-XY 1234"
+                onChange={(e) =>
+                  setLicensePlate(
+                    isForeignPlate
+                      ? e.target.value.toUpperCase()
+                      : formatGermanPlateInput(e.target.value, licensePlate)
+                  )
+                }
+                placeholder={isForeignPlate ? "W-12345X" : "B-XY-1234"}
                 className="min-w-0 flex-1 bg-white px-3 py-3 font-mono text-lg font-extrabold uppercase tracking-wider text-slate-950 outline-none sm:px-4 sm:text-xl"
               />
             </div>
           </div>
 
           <div className="space-y-2.5">
-            <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-300">
-              <MapPin className="h-3.5 w-3.5 text-amber-400" />
-              {t("Genaue Adresse & Stellplatz-Beschreibung *", "Exact Address & Spot Description *")}
-            </label>
+            <div className="flex items-center justify-between gap-2">
+              <label className="flex items-center gap-1.5 text-xs font-semibold text-slate-300">
+                <MapPin className="h-3.5 w-3.5 text-amber-400" />
+                {t("Genaue Adresse & Stellplatz *", "Exact Address & Spot *")}
+              </label>
+              <button
+                type="button"
+                onClick={() => void locateAddressFromGps()}
+                disabled={geocodingBusy}
+                className="inline-flex items-center gap-1 rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-[11px] font-bold text-amber-300 hover:bg-amber-500/20"
+              >
+                <LocateFixed className="h-3 w-3" />
+                {geocodingBusy
+                  ? t("Suche...", "Locating...")
+                  : t("Adresse ermitteln", "Locate Address")}
+              </button>
+            </div>
             <input
               value={streetAddress}
               onChange={(e) => setStreetAddress(e.target.value)}
@@ -985,26 +1169,34 @@ export default function MelderWizardPage() {
             </div>
           </div>
 
-          <input
-            value={vehicleDescription}
-            onChange={(e) => setVehicleDescription(e.target.value)}
-            placeholder={t("Marke / Farbe (optional, z. B. VW Golf Silber)", "Car / color (optional)")}
-            className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white outline-none focus:border-amber-500"
-          />
+          <div className="grid grid-cols-2 gap-3">
+            <input
+              value={vehicleModel}
+              onChange={(e) => setVehicleModel(e.target.value)}
+              placeholder={t("Fahrzeugmodell (z. B. VW Golf)", "Vehicle Model (e.g. VW Golf)")}
+              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white outline-none focus:border-amber-500"
+            />
+            <input
+              value={vehicleColor}
+              onChange={(e) => setVehicleColor(e.target.value)}
+              placeholder={t("Farbe (z. B. Schwarz)", "Color (e.g. Black)")}
+              className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white outline-none focus:border-amber-500"
+            />
+          </div>
 
-          {/* Reporter Status (Eigentümer / Mieter / Hausverwaltung) */}
+          {/* Reporter Status (Eigentümer / Mieter / Betreiber) */}
           <div>
             <label className="block text-xs font-semibold text-slate-300 mb-2">
               {t("Ihr Status / Besitzrecht *", "Your Authorization Role *")}
             </label>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <div className="grid grid-cols-3 gap-2">
               {(["eigentuemer", "mieter", "hausverwaltung"] as ReporterRole[]).map(
                 (r) => (
                   <button
                     key={r}
                     type="button"
                     onClick={() => setReporterRole(r)}
-                    className={`rounded-xl border px-3 py-2.5 text-xs font-bold transition ${
+                    className={`rounded-xl border px-2 py-2.5 text-xs font-bold whitespace-nowrap transition ${
                       reporterRole === r
                         ? "border-amber-500 bg-amber-500 text-slate-950"
                         : "border-slate-700 bg-slate-950 text-slate-300 hover:border-slate-500"
@@ -1032,13 +1224,18 @@ export default function MelderWizardPage() {
                 placeholder={t("Ihre E-Mail-Adresse *", "Your Email Address *")}
                 className="rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-3 text-sm text-white outline-none focus:border-amber-500"
               />
-              <input
-                type="tel"
-                value={reporterPhone}
-                onChange={(e) => setReporterPhone(e.target.value)}
-                placeholder={t("Handynummer *", "Mobile Number *")}
-                className="rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-3 text-sm text-white outline-none focus:border-amber-500"
-              />
+              <div className="flex overflow-hidden rounded-xl border border-slate-700 bg-slate-950 focus-within:border-amber-500">
+                <span className="flex items-center border-r border-slate-800 bg-slate-900 px-3 text-sm font-bold text-amber-400">
+                  +49
+                </span>
+                <input
+                  type="tel"
+                  value={reporterPhoneLocal}
+                  onChange={(e) => setReporterPhoneLocal(stripDePrefix(e.target.value))}
+                  placeholder={t("176 1234567 *", "176 1234567 *")}
+                  className="min-w-0 flex-1 bg-transparent px-3 py-3 text-sm text-white outline-none"
+                />
+              </div>
             </div>
           </div>
 
@@ -1089,10 +1286,10 @@ export default function MelderWizardPage() {
               <strong>{licensePlate}</strong> • {streetAddress} ({spotDescription}, {bezirk})
             </div>
             <div className="text-slate-400">
-              {reporterName} ({roleLabels[reporterRole]}) • {reporterEmail} • {reporterPhone}
+              {reporterName} ({roleLabels[reporterRole]}) • {reporterEmail} • {formatDePhone(reporterPhoneLocal)}
             </div>
             <div className="text-emerald-300">
-              {2 + damagePhotos.length} {t("Beweisfotos inkl. GPS & Zeitstempel", "verified photos with GPS & timestamp")}
+              {5 + damagePhotos.length} {t("Beweisfotos inkl. Standort & Zeitstempel", "verified photos with location & timestamp")}
             </div>
           </div>
 

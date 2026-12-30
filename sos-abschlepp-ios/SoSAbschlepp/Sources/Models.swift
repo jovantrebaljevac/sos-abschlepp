@@ -17,13 +17,17 @@ enum ReporterRole: String, CaseIterable, Codable {
         case .mieter:
             return state.t("Mieter", "Tenant")
         case .hausverwaltung:
-            return state.t("Hausverwaltung", "Manager")
+            return state.t("Betreiber", "Operator")
         }
     }
 }
 
 enum EvidencePhotoKind: String, Codable {
     case plate_closeup
+    case wide_front
+    case wide_back
+    case wide_left
+    case wide_right
     case wide_context
     case damage_optional
 }
@@ -47,6 +51,8 @@ struct CreateCaseRequest: Codable {
     let reporterPhone: String
     let sendCopyToReporter: Bool
     let licensePlate: String
+    let vehicleModel: String?
+    let vehicleColor: String?
     let vehicleDescription: String
     let violationNotes: String
     let assignmentSignatureDataUrl: String
@@ -175,6 +181,36 @@ struct GenericOkResponse: Codable {
 
 struct APIErrorResponse: Codable {
     let error: String
+}
+
+enum InputFormatters {
+    static func stripDePhonePrefix(_ raw: String) -> String {
+        raw.trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: #"^(?:\+49|0049)\s*"#, with: "", options: .regularExpression)
+    }
+
+    static func formatDePhone(_ localInput: String) -> String {
+        let cleaned = localInput
+            .replacingOccurrences(of: #"[^0-9\s-]"#, with: "", options: .regularExpression)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: #"^0+"#, with: "", options: .regularExpression)
+        return cleaned.isEmpty ? "" : "+49 \(cleaned)"
+    }
+
+    static func formatGermanPlateInput(_ raw: String, prev: String = "") -> String {
+        var cleaned = raw.uppercased()
+            .replacingOccurrences(of: #"\s+"#, with: "-", options: .regularExpression)
+            .replacingOccurrences(of: #"[^A-ZÄÖÜ0-9-]"#, with: "", options: .regularExpression)
+            .replacingOccurrences(of: #"-{2,}"#, with: "-", options: .regularExpression)
+        if cleaned.count > prev.count {
+            cleaned = cleaned.replacingOccurrences(
+                of: #"^([A-ZÄÖÜ]{1,3}-[A-ZÄÖÜ]{1,2})(\d)"#,
+                with: "$1-$2",
+                options: .regularExpression
+            )
+        }
+        return cleaned
+    }
 }
 
 enum BerlinBezirke {

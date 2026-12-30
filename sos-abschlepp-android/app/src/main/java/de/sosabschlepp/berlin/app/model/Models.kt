@@ -21,21 +21,33 @@ enum class ReporterRole(val rawValue: String) {
     fun label(state: AppState): String = when (this) {
         EIGENTUEMER -> state.t("Eigentümer", "Owner")
         MIETER -> state.t("Mieter", "Tenant")
-        HAUSVERWALTUNG -> state.t("Hausverwaltung", "Manager")
+        HAUSVERWALTUNG -> state.t("Betreiber", "Operator")
     }
 
     companion object {
-        fun fromRaw(raw: String?): ReporterRole = entries.firstOrNull { it.rawValue == raw } ?: EIGENTUEMER
+        fun fromRaw(raw: String?): ReporterRole = when (raw?.lowercase()) {
+            "mieter" -> MIETER
+            "hausverwaltung", "betreiber" -> HAUSVERWALTUNG
+            else -> EIGENTUEMER
+        }
     }
 }
 
 enum class EvidencePhotoKind(val rawValue: String) {
     PLATE_CLOSEUP("plate_closeup"),
+    WIDE_FRONT("wide_front"),
+    WIDE_BACK("wide_back"),
+    WIDE_LEFT("wide_left"),
+    WIDE_RIGHT("wide_right"),
     WIDE_CONTEXT("wide_context"),
     DAMAGE_OPTIONAL("damage_optional");
 
     fun label(state: AppState): String = when (this) {
         PLATE_CLOSEUP -> state.t("Nahaufnahme Fahrzeug & Kennzeichen", "Close-up Vehicle & Plate")
+        WIDE_FRONT -> state.t("Vorne (Front & Schild)", "Front (Car & Sign)")
+        WIDE_BACK -> state.t("Hinten (Heck & Linien)", "Back (Rear & Lines)")
+        WIDE_LEFT -> state.t("Links (Linke Seite)", "Left Side")
+        WIDE_RIGHT -> state.t("Rechts (Rechte Seite)", "Right Side")
         WIDE_CONTEXT -> state.t("Umgebung / Markierung / Schild", "Wide View / Marking / Sign")
         DAMAGE_OPTIONAL -> state.t("Optionales Zusatz-/Schadensfoto", "Optional Damage/Detail Photo")
     }
@@ -71,6 +83,8 @@ data class CreateCaseRequest(
     val reporterPhone: String,
     val sendCopyToReporter: Boolean,
     val licensePlate: String,
+    val vehicleModel: String = "",
+    val vehicleColor: String = "",
     val vehicleDescription: String,
     val violationNotes: String,
     val assignmentSignatureDataUrl: String,
@@ -112,6 +126,8 @@ data class PdfPhotoItem(
 data class CompletedCaseReceipt(
     val caseNumber: String,
     val licensePlate: String,
+    val vehicleModel: String = "",
+    val vehicleColor: String = "",
     val vehicleDescription: String,
     val streetAddress: String,
     val spotDescription: String,

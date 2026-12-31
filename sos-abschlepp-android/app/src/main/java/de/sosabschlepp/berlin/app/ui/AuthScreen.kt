@@ -215,83 +215,98 @@ fun AuthScreen(state: AppState) {
                 .imePadding()
         ) {
             val minViewportHeight = maxHeight
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .heightIn(min = minViewportHeight)
-                    .padding(horizontal = 20.dp, vertical = 12.dp),
-                verticalArrangement = if (mode == AuthMode.LOGIN) {
-                    Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
-                } else {
-                    Arrangement.spacedBy(16.dp)
-                }
-            ) {
-            // Centered Brand Logo + Tagline
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(Color.Black)
-                    .border(1.dp, AmberAccent.copy(alpha = 0.25f), RoundedCornerShape(14.dp))
-                    .padding(vertical = 8.dp, horizontal = 12.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Image(
-                    painter = painterResource(R.drawable.sos_logo),
-                    contentDescription = "SOS Abschlepp Logo",
-                    contentScale = ContentScale.Fit,
+            val logoBlock: @Composable () -> Unit = {
+                Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(98.dp)
-                )
+                        .padding(vertical = 8.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(Color.Black)
+                        .border(1.dp, AmberAccent.copy(alpha = 0.25f), RoundedCornerShape(14.dp))
+                        .padding(vertical = 8.dp, horizontal = 12.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Image(
+                        painter = painterResource(R.drawable.sos_logo),
+                        contentDescription = "SOS Abschlepp Logo",
+                        contentScale = ContentScale.Fit,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(98.dp)
+                    )
+                }
+            }
+            val taglineAndBarBlock: @Composable () -> Unit = {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = state.t(
+                                "Falschparker kostenlos abschleppen lassen",
+                                "Have illegal parkers towed for free"
+                            ),
+                            color = AmberAccent,
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                    val barTitle = when {
+                        showResetFlow -> state.t("Passwort zurücksetzen", "Reset Password")
+                        mode == AuthMode.LOGIN -> state.t("Login", "Login")
+                        else -> state.t("Registrieren", "Register")
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(AmberAccent)
+                            .padding(horizontal = 16.dp, vertical = 11.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = barTitle,
+                            color = Color.Black,
+                            fontSize = 18.sp,
+                            fontWeight = FontWeight.ExtraBold
+                        )
+                        Icon(
+                            imageVector = Icons.Filled.LocalShipping,
+                            contentDescription = null,
+                            tint = Color.Black.copy(alpha = 0.78f),
+                            modifier = Modifier.size(22.dp)
+                        )
+                    }
+                }
             }
 
             Box(
-                modifier = Modifier.fillMaxWidth(),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = state.t(
-                        "Falschparker kostenlos abschleppen lassen",
-                        "Have illegal parkers towed for free"
-                    ),
-                    color = AmberAccent,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-
-            // Sleek Banner Strip ("Login" / "Registrieren" / "Passwort zurücksetzen")
-            val barTitle = when {
-                showResetFlow -> state.t("Passwort zurücksetzen", "Reset Password")
-                mode == AuthMode.LOGIN -> state.t("Login", "Login")
-                else -> state.t("Registrieren", "Register")
-            }
-            Row(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(AmberAccent)
-                    .padding(horizontal = 16.dp, vertical = 11.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
             ) {
-                Text(
-                    text = barTitle,
-                    color = Color.Black,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.ExtraBold
-                )
-                Icon(
-                    imageVector = Icons.Filled.LocalShipping,
-                    contentDescription = null,
-                    tint = Color.Black.copy(alpha = 0.78f),
-                    modifier = Modifier.size(22.dp)
-                )
-            }
-
-            if (mode == AuthMode.LOGIN) {
+                if (mode == AuthMode.LOGIN) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = minViewportHeight)
+                            .padding(horizontal = 20.dp, vertical = 10.dp),
+                        verticalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Spacer(Modifier.height(2.dp))
+                        logoBlock()
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 8.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            taglineAndBarBlock()
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -548,7 +563,18 @@ fun AuthScreen(state: AppState) {
                         }
                     }
                 }
-            } else {
+                        }
+                        Spacer(Modifier.height(2.dp))
+                    }
+                } else {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        logoBlock()
+                        taglineAndBarBlock()
                 // REGISTRATION VIEW (opened via "JETZT REGISTRIEREN!")
                 Column(
                     modifier = Modifier
@@ -814,8 +840,9 @@ fun AuthScreen(state: AppState) {
                         )
                     }
                 }
+                }
             }
-            }
+        }
         }
     }
 

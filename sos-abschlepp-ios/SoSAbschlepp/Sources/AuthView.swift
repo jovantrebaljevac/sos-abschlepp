@@ -38,22 +38,25 @@ struct AuthView: View {
         NavigationStack {
             GeometryReader { geo in
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 16) {
+                    VStack(alignment: .leading, spacing: 12) {
                         if mode == .login {
-                            Spacer(minLength: 8)
+                            Spacer(minLength: 10)
                         }
 
-                        headerBanner
+                        logoBanner
 
                         if mode == .login {
+                            Spacer(minLength: 10)
+                            taglineAndBar
                             loginSection
-                            Spacer(minLength: 8)
+                            Spacer(minLength: 10)
                         } else {
+                            taglineAndBar
                             registerSection
                         }
                     }
                     .padding(.horizontal, 20)
-                    .padding(.vertical, 12)
+                    .padding(.vertical, 10)
                     .frame(maxWidth: .infinity, minHeight: geo.size.height)
                 }
             }
@@ -105,20 +108,22 @@ struct AuthView: View {
             : state.t("Registrieren", "Register")
     }
 
-    private var headerBanner: some View {
-        VStack(spacing: 10) {
-            Image("SoSLogo")
-                .resizable()
-                .scaledToFit()
-                .frame(maxWidth: .infinity, maxHeight: 102)
-                .padding(.vertical, 6)
-                .background(Color.black)
-                .clipShape(RoundedRectangle(cornerRadius: 14))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 14)
-                        .stroke(Color.amberAccent.opacity(0.25), lineWidth: 1)
-                )
+    private var logoBanner: some View {
+        Image("SoSLogo")
+            .resizable()
+            .scaledToFit()
+            .frame(maxWidth: .infinity, maxHeight: 102)
+            .padding(.vertical, 6)
+            .background(Color.black)
+            .clipShape(RoundedRectangle(cornerRadius: 14))
+            .overlay(
+                RoundedRectangle(cornerRadius: 14)
+                    .stroke(Color.amberAccent.opacity(0.25), lineWidth: 1)
+            )
+    }
 
+    private var taglineAndBar: some View {
+        VStack(spacing: 10) {
             Text(
                 state.t(
                     "Falschparker kostenlos abschleppen lassen",
@@ -128,6 +133,7 @@ struct AuthView: View {
             .font(.subheadline.weight(.bold))
             .foregroundStyle(.amberAccent)
             .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
 
             HStack {
                 Text(bannerTitle)

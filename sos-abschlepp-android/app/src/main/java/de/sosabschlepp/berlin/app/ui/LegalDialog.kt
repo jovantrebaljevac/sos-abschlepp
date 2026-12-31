@@ -41,14 +41,15 @@ import de.sosabschlepp.berlin.app.ui.theme.NavyBg
 import de.sosabschlepp.berlin.app.ui.theme.NavyCard
 import de.sosabschlepp.berlin.app.ui.theme.TextMuted
 
-private enum class LegalTab {
-    AGB, WIDERRUF, DATENSCHUTZ, IMPRESSUM, BARRIEREFREIHEIT;
+enum class LegalTab {
+    AGB, WIDERRUF, DATENSCHUTZ, IMPRESSUM, KONTAKT, BARRIEREFREIHEIT;
 
     fun title(state: AppState): String = when (this) {
         AGB -> state.t("AGB", "Terms (AGB)")
         WIDERRUF -> state.t("Widerruf", "Withdrawal")
         DATENSCHUTZ -> state.t("Datenschutz", "Privacy (GDPR)")
         IMPRESSUM -> state.t("Impressum", "Legal Notice")
+        KONTAKT -> state.t("Kontakt", "Contact")
         BARRIEREFREIHEIT -> state.t("Barrierefreiheit", "Accessibility")
     }
 }
@@ -57,9 +58,10 @@ private enum class LegalTab {
 @Composable
 fun LegalDialog(
     state: AppState,
+    initialTab: LegalTab = LegalTab.AGB,
     onDismiss: () -> Unit
 ) {
-    var selected by remember { mutableStateOf(LegalTab.AGB) }
+    var selected by remember(initialTab) { mutableStateOf(initialTab) }
 
     Dialog(
         onDismissRequest = onDismiss,
@@ -244,6 +246,16 @@ fun LegalDialog(
                             LegalCard(
                                 state.t("Handelsregister, Amtsgericht & USt-IdNr.", "Commercial Register & VAT ID"),
                                 "Registergericht: [AMTSGERICHT]\nHandelsregister: [HRB-NUMMER]\nUSt-IdNr.: [DE-UMSATZSTEUER-ID]"
+                            )
+                        }
+
+                        LegalTab.KONTAKT -> {
+                            LegalCard(
+                                state.t("24/7 Einsatz- & Dispositionszentrale Berlin", "24/7 Berlin Dispatch & Hotline"),
+                                state.t(
+                                    "Telefon / Hotline: +381 64 121 1193\nE-Mail: jovantrebaljevac@gmail.com\nStandort / Verwahrhof: Herzbergstraße 84, 10365 Berlin\nErreichbarkeit: Mo–So 00:00–24:00 Uhr",
+                                    "Phone / Hotline: +381 64 121 1193\nEmail: jovantrebaljevac@gmail.com\nImpound Yard: Herzbergstraße 84, 10365 Berlin\nHours: Mon–Sun 00:00–24:00"
+                                )
                             )
                         }
 

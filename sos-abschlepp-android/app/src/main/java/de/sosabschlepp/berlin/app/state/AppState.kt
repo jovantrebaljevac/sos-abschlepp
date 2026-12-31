@@ -101,7 +101,7 @@ class AppState(context: Context) {
         prefs.edit().putString("sos_reporter_phone", value).apply()
     }
 
-    fun applyAuthenticatedAccount(acc: AccountProfile) {
+    fun applyAuthenticatedAccount(acc: AccountProfile, stayLoggedIn: Boolean = true) {
         accountId = acc.accountId
         reporterEmail = acc.email
         reporterName = acc.reporterName
@@ -122,7 +122,7 @@ class AppState(context: Context) {
             .putString("sos_street_address", acc.streetAddress)
             .putString("sos_spot_description", acc.spotDescription)
             .putString("sos_bezirk", acc.bezirk)
-            .putBoolean("sos_is_authenticated", true)
+            .putBoolean("sos_is_authenticated", stayLoggedIn)
             .apply()
     }
 

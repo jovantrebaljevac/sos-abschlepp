@@ -12,7 +12,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -20,8 +23,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.DirectionsCar
+import androidx.compose.material.icons.filled.LocalShipping
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Visibility
+import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
@@ -32,10 +37,12 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -57,11 +64,11 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import de.sosabschlepp.berlin.app.R
 import de.sosabschlepp.berlin.app.model.AppLang
 import de.sosabschlepp.berlin.app.model.BerlinBezirke
@@ -78,15 +85,18 @@ import de.sosabschlepp.berlin.app.ui.theme.TextMuted
 import de.sosabschlepp.berlin.app.util.LocationAndPhotoHelper
 import kotlinx.coroutines.launch
 
-private enum class AuthMode { REGISTER, LOGIN }
+private enum class AuthMode { LOGIN, REGISTER }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AuthScreen(state: AppState) {
     val scope = rememberCoroutineScope()
-    var mode by remember { mutableStateOf(AuthMode.REGISTER) }
+    var mode by remember { mutableStateOf(AuthMode.LOGIN) }
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
+    var passwordVisible by remember { mutableStateOf(false) }
+    var stayLoggedIn by remember { mutableStateOf(true) }
+
     var fullName by remember { mutableStateOf("") }
     var phone by remember { mutableStateOf("+49 ") }
     var role by remember { mutableStateOf(ReporterRole.EIGENTUEMER) }
@@ -105,8 +115,7 @@ fun AuthScreen(state: AppState) {
     var loading by remember { mutableStateOf(false) }
     var errorMsg by remember { mutableStateOf<String?>(null) }
     var showSettings by remember { mutableStateOf(false) }
-    var showLegal by remember { mutableStateOf(false) }
-    var showDriverLookup by remember { mutableStateOf(false) }
+    var activeLegalTab by remember { mutableStateOf<LegalTab?>(null) }
 
     LaunchedEffect(Unit) {
         if (email.isEmpty()) email = state.reporterEmail
@@ -115,6 +124,14 @@ fun AuthScreen(state: AppState) {
         if (streetAddress.isEmpty()) streetAddress = state.streetAddress
         if (spotDescription.isEmpty()) spotDescription = state.spotDescription
     }
+
+    val fieldColors = OutlinedTextFieldDefaults.colors(
+        focusedBorderColor = AmberAccent,
+        unfocusedBorderColor = Color(0xFF475569),
+        focusedLabelColor = AmberAccent,
+        unfocusedLabelColor = TextMuted,
+        cursorColor = AmberAccent
+    )
 
     Scaffold(
         containerColor = NavyBg,
@@ -149,24 +166,64 @@ fun AuthScreen(state: AppState) {
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = NavyBg)
             )
+        },
+        bottomBar = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(NavyCard)
+                    .navigationBarsPadding()
+            ) {
+                HorizontalDivider(thickness = 1.dp, color = AmberAccent.copy(alpha = 0.45f))
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.SpaceEvenly,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    listOf(
+                        LegalTab.IMPRESSUM to state.t("Impressum", "Legal Notice"),
+                        LegalTab.DATENSCHUTZ to state.t("Datenschutz", "Privacy"),
+                        LegalTab.AGB to state.t("AGB", "Terms"),
+                        LegalTab.KONTAKT to state.t("Kontakt", "Contact")
+                    ).forEach { (tab, label) ->
+                        Text(
+                            text = label,
+                            color = Color.White,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Medium,
+                            maxLines = 1,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .clickable { activeLegalTab = tab }
+                                .padding(horizontal = 6.dp, vertical = 4.dp)
+                        )
+                    }
+                }
+            }
         }
     ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(16.dp),
+                .padding(horizontal = 20.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Logo Banner
-            Column(
+            // Centered Brand Logo
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(18.dp))
-                    .background(NavyCard)
-                    .padding(14.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Color.Black)
+                    .border(1.dp, AmberAccent.copy(alpha = 0.25f), RoundedCornerShape(14.dp))
+                    .padding(vertical = 8.dp, horizontal = 12.dp),
+                contentAlignment = Alignment.Center
             ) {
                 Image(
                     painter = painterResource(R.drawable.sos_logo),
@@ -174,70 +231,298 @@ fun AuthScreen(state: AppState) {
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(145.dp)
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(Color.Black)
-                        .border(1.dp, AmberAccent.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
-                )
-                Text(
-                    text = state.t(
-                        "Bitte melden Sie sich an oder registrieren Sie sich einmalig, damit Ihre § 398 BGB Abtretungs-PDFs und Einsatz-Updates Ihrem Konto zugeordnet werden.",
-                        "Please sign in or register once so your § 398 BGB PDF contracts and dispatch updates are securely linked to your account."
-                    ),
-                    color = TextMuted,
-                    fontSize = 12.sp,
-                    lineHeight = 17.sp
+                        .height(104.dp)
                 )
             }
 
-            // Mode Picker: Left = Anmelden, Right = Registrieren
+            // Sleek Banner Strip ("Login" / "Registrieren" / "Passwort zurücksetzen")
+            val barTitle = when {
+                showResetFlow -> state.t("Passwort zurücksetzen", "Reset Password")
+                mode == AuthMode.LOGIN -> state.t("Login", "Login")
+                else -> state.t("Registrieren", "Register")
+            }
             Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(AmberAccent)
+                    .padding(horizontal = 16.dp, vertical = 11.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                FilterChip(
-                    selected = mode == AuthMode.LOGIN,
-                    onClick = { mode = AuthMode.LOGIN; errorMsg = null },
-                    label = {
-                        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            Text(
-                                state.t("Anmelden", "Sign In"),
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    },
-                    modifier = Modifier.weight(1f),
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = AmberAccent,
-                        selectedLabelColor = Color.Black
-                    )
+                Text(
+                    text = barTitle,
+                    color = Color.Black,
+                    fontSize = 18.sp,
+                    fontWeight = FontWeight.ExtraBold
                 )
-                FilterChip(
-                    selected = mode == AuthMode.REGISTER,
-                    onClick = { mode = AuthMode.REGISTER; errorMsg = null },
-                    label = {
-                        Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                            Text(
-                                state.t("Registrieren", "Register"),
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
-                    },
-                    modifier = Modifier.weight(1f),
-                    colors = FilterChipDefaults.filterChipColors(
-                        selectedContainerColor = AmberAccent,
-                        selectedLabelColor = Color.Black
-                    )
+                Icon(
+                    imageVector = Icons.Filled.LocalShipping,
+                    contentDescription = null,
+                    tint = Color.Black.copy(alpha = 0.78f),
+                    modifier = Modifier.size(22.dp)
                 )
             }
 
-            if (mode == AuthMode.REGISTER) {
+            if (mode == AuthMode.LOGIN) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    OutlinedTextField(
+                        value = email,
+                        onValueChange = { email = it },
+                        label = { Text(state.t("E-Mail-Adresse", "Email Address")) },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
+                        singleLine = true,
+                        colors = fieldColors,
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    if (!showResetFlow) {
+                        OutlinedTextField(
+                            value = password,
+                            onValueChange = { password = it },
+                            label = { Text(state.t("Passwort", "Password")) },
+                            visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                            trailingIcon = {
+                                IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                                    Icon(
+                                        imageVector = if (passwordVisible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                                        contentDescription = state.t("Passwort anzeigen", "Toggle password visibility"),
+                                        tint = TextMuted
+                                    )
+                                }
+                            },
+                            singleLine = true,
+                            colors = fieldColors,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        )
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.End
+                        ) {
+                            Text(
+                                text = state.t("Passwort vergessen?", "Forgot password?"),
+                                color = AmberAccent,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Medium,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .clickable {
+                                        errorMsg = null
+                                        resetStatusMsg = null
+                                        showResetFlow = true
+                                    }
+                                    .padding(horizontal = 4.dp, vertical = 2.dp)
+                            )
+                        }
+
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { stayLoggedIn = !stayLoggedIn }
+                        ) {
+                            Checkbox(
+                                checked = stayLoggedIn,
+                                onCheckedChange = { stayLoggedIn = it },
+                                colors = CheckboxDefaults.colors(
+                                    checkedColor = AmberAccent,
+                                    checkmarkColor = Color.Black,
+                                    uncheckedColor = TextMuted
+                                )
+                            )
+                            Text(
+                                text = state.t("Angemeldet bleiben", "Stay signed in"),
+                                color = Color.White,
+                                fontSize = 14.sp
+                            )
+                        }
+
+                        errorMsg?.let {
+                            Text(it, color = CrimsonRed, fontSize = 12.sp)
+                        }
+
+                        Spacer(Modifier.height(4.dp))
+
+                        Box(
+                            modifier = Modifier.fillMaxWidth(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Button(
+                                onClick = {
+                                    scope.launch {
+                                        errorMsg = null
+                                        if (email.isBlank() || password.isEmpty()) {
+                                            errorMsg = state.t(
+                                                "Bitte E-Mail und Passwort eingeben.",
+                                                "Please enter email and password."
+                                            )
+                                            return@launch
+                                        }
+                                        loading = true
+                                        runCatching {
+                                            APIClient(state.serverBaseUrl).loginAccount(email.trim(), password)
+                                        }.onSuccess { acc ->
+                                            state.applyAuthenticatedAccount(acc, stayLoggedIn = stayLoggedIn)
+                                        }.onFailure { err ->
+                                            errorMsg = err.localizedMessage ?: "Fehler"
+                                        }
+                                        loading = false
+                                    }
+                                },
+                                enabled = !loading,
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = AmberAccent,
+                                    contentColor = Color.Black
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth(0.68f)
+                                    .height(50.dp),
+                                shape = RoundedCornerShape(25.dp)
+                            ) {
+                                if (loading) {
+                                    CircularProgressIndicator(
+                                        color = Color.Black,
+                                        strokeWidth = 2.dp,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                } else {
+                                    Text(
+                                        text = state.t("ANMELDEN", "SIGN IN"),
+                                        fontWeight = FontWeight.ExtraBold,
+                                        fontSize = 15.sp,
+                                        letterSpacing = 0.8.sp
+                                    )
+                                }
+                            }
+                        }
+
+                        Spacer(Modifier.height(8.dp))
+
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = state.t("Noch kein Konto? ", "No account yet? "),
+                                color = TextMuted,
+                                fontSize = 13.sp
+                            )
+                            Text(
+                                text = state.t("JETZT REGISTRIEREN!", "REGISTER NOW!"),
+                                color = AmberAccent,
+                                fontSize = 13.sp,
+                                fontWeight = FontWeight.ExtraBold,
+                                textDecoration = TextDecoration.Underline,
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(6.dp))
+                                    .clickable {
+                                        errorMsg = null
+                                        mode = AuthMode.REGISTER
+                                    }
+                                    .padding(horizontal = 4.dp, vertical = 2.dp)
+                            )
+                        }
+                    } else {
+                        // Forgot Password Flow
+                        Text(
+                            state.t(
+                                "Wir senden Ihnen einen 6-stelligen Reset-Code per E-Mail.",
+                                "We will send a 6-digit reset code to your email."
+                            ),
+                            color = TextMuted,
+                            fontSize = 12.sp
+                        )
+
+                        if (resetCodeSent) {
+                            OutlinedTextField(
+                                value = resetCode,
+                                onValueChange = { resetCode = it },
+                                label = { Text(state.t("6-stelliger Reset-Code *", "6-digit Reset Code *")) },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                singleLine = true,
+                                colors = fieldColors,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                            OutlinedTextField(
+                                value = resetNewPassword,
+                                onValueChange = { resetNewPassword = it },
+                                label = { Text(state.t("Neues Passwort (min. 6 Zeichen) *", "New Password (min. 6 chars) *")) },
+                                visualTransformation = PasswordVisualTransformation(),
+                                singleLine = true,
+                                colors = fieldColors,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+
+                        resetStatusMsg?.let { Text(it, color = EmeraldGreen, fontSize = 12.sp) }
+                        errorMsg?.let { Text(it, color = CrimsonRed, fontSize = 12.sp) }
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            OutlinedButton(
+                                onClick = {
+                                    showResetFlow = false
+                                    resetCodeSent = false
+                                    resetStatusMsg = null
+                                    errorMsg = null
+                                }
+                            ) {
+                                Text(state.t("Zurück", "Back"), color = Color.White)
+                            }
+
+                            Button(
+                                onClick = {
+                                    scope.launch {
+                                        errorMsg = null
+                                        loading = true
+                                        if (!resetCodeSent) {
+                                            runCatching {
+                                                APIClient(state.serverBaseUrl).requestPasswordReset(email.trim())
+                                            }.onSuccess { msg ->
+                                                resetCodeSent = true
+                                                resetStatusMsg = msg
+                                            }.onFailure { err ->
+                                                errorMsg = err.localizedMessage ?: "Fehler"
+                                            }
+                                        } else {
+                                            runCatching {
+                                                APIClient(state.serverBaseUrl).confirmPasswordReset(
+                                                    email.trim(),
+                                                    resetCode.trim(),
+                                                    resetNewPassword
+                                                )
+                                            }.onSuccess { acc ->
+                                                state.applyAuthenticatedAccount(acc, stayLoggedIn = stayLoggedIn)
+                                            }.onFailure { err ->
+                                                errorMsg = err.localizedMessage ?: "Fehler"
+                                            }
+                                        }
+                                        loading = false
+                                    }
+                                },
+                                enabled = !loading,
+                                colors = ButtonDefaults.buttonColors(containerColor = AmberAccent, contentColor = Color.Black),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Text(
+                                    if (resetCodeSent) state.t("Neues Passwort speichern", "Save New Password")
+                                    else state.t("Reset-Code senden", "Send Reset Code"),
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+                }
+            } else {
+                // REGISTRATION VIEW (opened via "JETZT REGISTRIEREN!")
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -246,13 +531,6 @@ fun AuthScreen(state: AppState) {
                         .padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Text(
-                        state.t("Neues Konto registrieren", "Register New Account"),
-                        color = Color.White,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold
-                    )
-
                     Text(
                         state.t("Ihr Status / Besitzrecht *", "Your Status / Authorization *"),
                         color = TextMuted,
@@ -297,6 +575,7 @@ fun AuthScreen(state: AppState) {
                         onValueChange = { fullName = it },
                         label = { Text(state.t("Vollständiger Name *", "Full Name *")) },
                         singleLine = true,
+                        colors = fieldColors,
                         modifier = Modifier.fillMaxWidth()
                     )
                     OutlinedTextField(
@@ -305,6 +584,7 @@ fun AuthScreen(state: AppState) {
                         label = { Text(state.t("E-Mail-Adresse *", "Email Address *")) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                         singleLine = true,
+                        colors = fieldColors,
                         modifier = Modifier.fillMaxWidth()
                     )
                     OutlinedTextField(
@@ -314,14 +594,25 @@ fun AuthScreen(state: AppState) {
                         placeholder = { Text("+49 176 1234567") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone),
                         singleLine = true,
+                        colors = fieldColors,
                         modifier = Modifier.fillMaxWidth()
                     )
                     OutlinedTextField(
                         value = password,
                         onValueChange = { password = it },
                         label = { Text(state.t("Passwort (min. 6 Zeichen) *", "Password (min. 6 chars) *")) },
-                        visualTransformation = PasswordVisualTransformation(),
+                        visualTransformation = if (passwordVisible) VisualTransformation.None else PasswordVisualTransformation(),
+                        trailingIcon = {
+                            IconButton(onClick = { passwordVisible = !passwordVisible }) {
+                                Icon(
+                                    imageVector = if (passwordVisible) Icons.Filled.VisibilityOff else Icons.Filled.Visibility,
+                                    contentDescription = state.t("Passwort anzeigen", "Toggle password visibility"),
+                                    tint = TextMuted
+                                )
+                            }
+                        },
                         singleLine = true,
+                        colors = fieldColors,
                         modifier = Modifier.fillMaxWidth()
                     )
                     OutlinedTextField(
@@ -329,6 +620,7 @@ fun AuthScreen(state: AppState) {
                         onValueChange = { streetAddress = it },
                         label = { Text(state.t("Wohnadresse (Straße & Hausnr.) *", "Home Address (Street & No.) *")) },
                         singleLine = true,
+                        colors = fieldColors,
                         modifier = Modifier.fillMaxWidth()
                     )
                     OutlinedTextField(
@@ -336,6 +628,7 @@ fun AuthScreen(state: AppState) {
                         onValueChange = { spotDescription = it },
                         label = { Text(state.t("Wohnort / PLZ (z. B. 10627 Berlin) *", "City / ZIP (e.g. 10627 Berlin) *")) },
                         singleLine = true,
+                        colors = fieldColors,
                         modifier = Modifier.fillMaxWidth()
                     )
 
@@ -348,6 +641,7 @@ fun AuthScreen(state: AppState) {
                             trailingIcon = {
                                 Icon(Icons.Filled.ArrowDropDown, contentDescription = null)
                             },
+                            colors = fieldColors,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable { bezirkMenuOpen = true }
@@ -382,7 +676,10 @@ fun AuthScreen(state: AppState) {
                         Checkbox(
                             checked = acceptedTerms,
                             onCheckedChange = { acceptedTerms = it },
-                            colors = CheckboxDefaults.colors(checkedColor = AmberAccent)
+                            colors = CheckboxDefaults.colors(
+                                checkedColor = AmberAccent,
+                                checkmarkColor = Color.Black
+                            )
                         )
                         Text(
                             text = state.t(
@@ -394,7 +691,7 @@ fun AuthScreen(state: AppState) {
                         )
                     }
 
-                    TextButton(onClick = { showLegal = true }) {
+                    TextButton(onClick = { activeLegalTab = LegalTab.AGB }) {
                         Icon(Icons.Filled.Description, contentDescription = null, tint = AmberAccent)
                         Text("  " + state.t("AGB & Datenschutz lesen", "Read Terms & Privacy"), color = AmberAccent)
                     }
@@ -438,7 +735,7 @@ fun AuthScreen(state: AppState) {
                                         )
                                     )
                                 }.onSuccess { acc ->
-                                    state.applyAuthenticatedAccount(acc)
+                                    state.applyAuthenticatedAccount(acc, stayLoggedIn = true)
                                 }.onFailure { err ->
                                     errorMsg = err.localizedMessage ?: "Fehler"
                                 }
@@ -450,198 +747,46 @@ fun AuthScreen(state: AppState) {
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(50.dp),
-                        shape = RoundedCornerShape(14.dp)
+                        shape = RoundedCornerShape(25.dp)
                     ) {
                         if (loading) {
-                            CircularProgressIndicator(color = Color.Black, strokeWidth = 2.dp)
+                            CircularProgressIndicator(color = Color.Black, strokeWidth = 2.dp, modifier = Modifier.size(22.dp))
                         } else {
                             Text(
-                                state.t("Registrieren & Anmelden", "Register & Sign In"),
-                                fontWeight = FontWeight.Bold
+                                state.t("REGISTRIEREN & ANMELDEN", "REGISTER & SIGN IN"),
+                                fontWeight = FontWeight.ExtraBold
                             )
                         }
                     }
-                }
-            } else {
-                // LOGIN + FORGOT PASSWORD CARD
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(NavyCard)
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Text(
-                        state.t("Mit bestehendem Konto anmelden", "Sign In to Your Account"),
-                        color = Color.White,
-                        fontSize = 18.sp,
-                        fontWeight = FontWeight.Bold
-                    )
 
-                    OutlinedTextField(
-                        value = email,
-                        onValueChange = { email = it },
-                        label = { Text(state.t("E-Mail-Adresse *", "Email Address *")) },
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-
-                    if (!showResetFlow) {
-                        OutlinedTextField(
-                            value = password,
-                            onValueChange = { password = it },
-                            label = { Text(state.t("Passwort *", "Password *")) },
-                            visualTransformation = PasswordVisualTransformation(),
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth()
-                        )
-                        TextButton(onClick = {
-                            errorMsg = null
-                            resetStatusMsg = null
-                            showResetFlow = true
-                        }) {
-                            Text(state.t("Passwort vergessen?", "Forgot password?"), color = AmberAccent)
-                        }
-
-                        errorMsg?.let { Text(it, color = CrimsonRed, fontSize = 12.sp) }
-
-                        Button(
-                            onClick = {
-                                scope.launch {
-                                    errorMsg = null
-                                    if (email.isBlank() || password.isEmpty()) {
-                                        errorMsg = state.t("Bitte E-Mail und Passwort eingeben.", "Please enter email and password.")
-                                        return@launch
-                                    }
-                                    loading = true
-                                    runCatching {
-                                        APIClient(state.serverBaseUrl).loginAccount(email.trim(), password)
-                                    }.onSuccess { acc ->
-                                        state.applyAuthenticatedAccount(acc)
-                                    }.onFailure { err ->
-                                        errorMsg = err.localizedMessage ?: "Fehler"
-                                    }
-                                    loading = false
-                                }
-                            },
-                            enabled = !loading,
-                            colors = ButtonDefaults.buttonColors(containerColor = AmberAccent, contentColor = Color.Black),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(50.dp),
-                            shape = RoundedCornerShape(14.dp)
-                        ) {
-                            if (loading) {
-                                CircularProgressIndicator(color = Color.Black, strokeWidth = 2.dp)
-                            } else {
-                                Text(state.t("Anmelden", "Sign In"), fontWeight = FontWeight.Bold)
-                            }
-                        }
-                    } else {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 4.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Text(
-                            state.t(
-                                "Passwort zurücksetzen (6-stelliger E-Mail-Code)",
-                                "Reset Password (6-digit email code)"
-                            ),
+                            text = state.t("Bereits ein Konto? ", "Already have an account? "),
+                            color = TextMuted,
+                            fontSize = 13.sp
+                        )
+                        Text(
+                            text = state.t("ZUM LOGIN", "SIGN IN"),
                             color = AmberAccent,
                             fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold
-                        )
-
-                        if (resetCodeSent) {
-                            OutlinedTextField(
-                                value = resetCode,
-                                onValueChange = { resetCode = it },
-                                label = { Text(state.t("6-stelliger Reset-Code *", "6-digit Reset Code *")) },
-                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                            OutlinedTextField(
-                                value = resetNewPassword,
-                                onValueChange = { resetNewPassword = it },
-                                label = { Text(state.t("Neues Passwort (min. 6 Zeichen) *", "New Password (min. 6 chars) *")) },
-                                visualTransformation = PasswordVisualTransformation(),
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-                        }
-
-                        resetStatusMsg?.let { Text(it, color = EmeraldGreen, fontSize = 12.sp) }
-                        errorMsg?.let { Text(it, color = CrimsonRed, fontSize = 12.sp) }
-
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                            OutlinedButton(
-                                onClick = {
-                                    showResetFlow = false
-                                    resetCodeSent = false
-                                    resetStatusMsg = null
+                            fontWeight = FontWeight.ExtraBold,
+                            textDecoration = TextDecoration.Underline,
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(6.dp))
+                                .clickable {
                                     errorMsg = null
+                                    mode = AuthMode.LOGIN
                                 }
-                            ) {
-                                Text(state.t("Zurück", "Back"))
-                            }
-
-                            Button(
-                                onClick = {
-                                    scope.launch {
-                                        errorMsg = null
-                                        loading = true
-                                        if (!resetCodeSent) {
-                                            runCatching {
-                                                APIClient(state.serverBaseUrl).requestPasswordReset(email.trim())
-                                            }.onSuccess { msg ->
-                                                resetCodeSent = true
-                                                resetStatusMsg = msg
-                                            }.onFailure { err ->
-                                                errorMsg = err.localizedMessage ?: "Fehler"
-                                            }
-                                        } else {
-                                            runCatching {
-                                                APIClient(state.serverBaseUrl).confirmPasswordReset(
-                                                    email.trim(),
-                                                    resetCode.trim(),
-                                                    resetNewPassword
-                                                )
-                                            }.onSuccess { acc ->
-                                                state.applyAuthenticatedAccount(acc)
-                                            }.onFailure { err ->
-                                                errorMsg = err.localizedMessage ?: "Fehler"
-                                            }
-                                        }
-                                        loading = false
-                                    }
-                                },
-                                enabled = !loading,
-                                colors = ButtonDefaults.buttonColors(containerColor = AmberAccent, contentColor = Color.Black),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Text(
-                                    if (resetCodeSent) state.t("Neues Passwort speichern", "Save New Password")
-                                    else state.t("Reset-Code per E-Mail senden", "Send Reset Code via Email"),
-                                    fontWeight = FontWeight.Bold
-                                )
-                            }
-                        }
+                                .padding(horizontal = 4.dp, vertical = 2.dp)
+                        )
                     }
                 }
-            }
-
-            OutlinedButton(
-                onClick = { showDriverLookup = true },
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp)
-            ) {
-                Icon(Icons.Filled.DirectionsCar, contentDescription = null)
-                Text(
-                    "  " + state.t(
-                        "Auto abgeschleppt? Zur Fahrzeug-Abfrage",
-                        "Car towed? Open Driver Lookup"
-                    ),
-                    fontSize = 12.sp
-                )
             }
         }
     }
@@ -649,15 +794,11 @@ fun AuthScreen(state: AppState) {
     if (showSettings) {
         SettingsDialog(state = state, onDismiss = { showSettings = false })
     }
-    if (showLegal) {
-        LegalDialog(state = state, onDismiss = { showLegal = false })
-    }
-    if (showDriverLookup) {
-        Dialog(
-            onDismissRequest = { showDriverLookup = false },
-            properties = DialogProperties(usePlatformDefaultWidth = false)
-        ) {
-            LookupScreen(state = state, onCloseDialog = { showDriverLookup = false })
-        }
+    activeLegalTab?.let { tab ->
+        LegalDialog(
+            state = state,
+            initialTab = tab,
+            onDismiss = { activeLegalTab = null }
+        )
     }
 }

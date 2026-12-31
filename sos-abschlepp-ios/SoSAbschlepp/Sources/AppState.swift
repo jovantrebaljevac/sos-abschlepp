@@ -7,8 +7,12 @@ final class AppState {
         didSet { UserDefaults.standard.set(lang.rawValue, forKey: "sos_lang") }
     }
 
+    var stayLoggedIn: Bool {
+        didSet { UserDefaults.standard.set(stayLoggedIn, forKey: "sos_stay_logged_in") }
+    }
+
     var isAuthenticated: Bool {
-        didSet { UserDefaults.standard.set(isAuthenticated, forKey: "sos_is_authenticated") }
+        didSet { UserDefaults.standard.set(isAuthenticated && stayLoggedIn, forKey: "sos_is_authenticated") }
     }
 
     var accountId: String {
@@ -52,6 +56,7 @@ final class AppState {
     init() {
         let rawLang = UserDefaults.standard.string(forKey: "sos_lang") ?? "de"
         self.lang = AppLang(rawValue: rawLang) ?? .de
+        self.stayLoggedIn = UserDefaults.standard.object(forKey: "sos_stay_logged_in") as? Bool ?? true
         self.accountId = UserDefaults.standard.string(forKey: "sos_account_id") ?? ""
         self.isAuthenticated =
             UserDefaults.standard.bool(forKey: "sos_is_authenticated") &&
@@ -75,7 +80,8 @@ final class AppState {
             UserDefaults.standard.string(forKey: "sos_reporter_phone") ?? ""
     }
 
-    func applyAuthenticatedAccount(_ acc: AccountProfile) {
+    func applyAuthenticatedAccount(_ acc: AccountProfile, stayLoggedIn: Bool = true) {
+        self.stayLoggedIn = stayLoggedIn
         self.accountId = acc.accountId
         self.reporterEmail = acc.email
         self.reporterName = acc.reporterName

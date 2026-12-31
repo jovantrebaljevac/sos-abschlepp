@@ -1,16 +1,19 @@
 import SwiftUI
 
 enum AuthMode: String, CaseIterable {
-    case register
     case login
+    case register
 }
 
 struct AuthView: View {
     @Bindable var state: AppState
 
-    @State private var mode: AuthMode = .register
+    @State private var mode: AuthMode = .login
     @State private var email: String = ""
     @State private var password: String = ""
+    @State private var passwordVisible: Bool = false
+    @State private var stayLoggedIn: Bool = true
+
     @State private var fullName: String = ""
     @State private var phone: String = "+49 "
     @State private var role: ReporterRole = .eigentuemer
@@ -29,50 +32,28 @@ struct AuthView: View {
     @State private var loading = false
     @State private var errorMsg: String?
     @State private var showSettings = false
-    @State private var showLegal = false
-    @State private var showDriverLookup = false
+    @State private var activeLegalTab: LegalTab?
 
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: 16) {
                     headerBanner
 
-                    Picker("Mode", selection: $mode) {
-                        Text(state.t("Anmelden", "Sign In")).tag(AuthMode.login)
-                        Text(state.t("Registrieren", "Register")).tag(AuthMode.register)
-                    }
-                    .pickerStyle(.segmented)
-
-                    if mode == .register {
-                        registerCard
+                    if mode == .login {
+                        loginSection
                     } else {
-                        loginCard
-                    }
-
-                    Button {
-                        showDriverLookup = true
-                    } label: {
-                        HStack {
-                            Image(systemName: "car.fill")
-                            Text(
-                                state.t(
-                                    "Auto abgeschleppt? Zur Fahrzeug-Abfrage",
-                                    "Car towed? Open Driver Lookup"
-                                )
-                            )
-                        }
-                        .font(.caption.weight(.semibold))
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 12)
-                        .background(Color.white.opacity(0.05))
-                        .foregroundStyle(.secondary)
-                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                        registerSection
                     }
                 }
-                .padding()
+                .padding(.horizontal, 20)
+                .padding(.top, 8)
+                .padding(.bottom, 24)
             }
             .background(Color(red: 0.024, green: 0.035, blue: 0.075).ignoresSafeArea())
+            .safeAreaInset(edge: .bottom) {
+                bottomLegalBar
+            }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
@@ -95,11 +76,8 @@ struct AuthView: View {
             .sheet(isPresented: $showSettings) {
                 SettingsSheet(state: state)
             }
-            .sheet(isPresented: $showLegal) {
-                LegalSheet(state: state)
-            }
-            .sheet(isPresented: $showDriverLookup) {
-                LookupView(state: state)
+            .sheet(item: $activeLegalTab) { tab in
+                LegalSheet(state: state, selectedTab: tab)
             }
             .onAppear {
                 if email.isEmpty { email = state.reporterEmail }
@@ -111,40 +89,260 @@ struct AuthView: View {
         }
     }
 
+    private var bannerTitle: String {
+        if showResetFlow {
+            return state.t("Passwort zurücksetzen", "Reset Password")
+        }
+        return mode == .login
+            ? state.t("Login", "Login")
+            : state.t("Registrieren", "Register")
+    }
+
     private var headerBanner: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(spacing: 14) {
             Image("SoSLogo")
                 .resizable()
                 .scaledToFit()
-                .frame(maxWidth: .infinity, maxHeight: 150)
+                .frame(maxWidth: .infinity, maxHeight: 110)
+                .padding(.vertical, 6)
                 .background(Color.black)
                 .clipShape(RoundedRectangle(cornerRadius: 14))
                 .overlay(
                     RoundedRectangle(cornerRadius: 14)
-                        .stroke(Color.amberAccent.opacity(0.35), lineWidth: 1)
+                        .stroke(Color.amberAccent.opacity(0.25), lineWidth: 1)
                 )
 
-            Text(
-                state.t(
-                    "Bitte melden Sie sich an oder registrieren Sie sich einmalig, damit Ihre § 398 BGB Abtretungs-PDFs und Einsatz-Updates Ihrem Konto zugeordnet werden.",
-                    "Please sign in or register once so your § 398 BGB PDF contracts and dispatch updates are securely linked to your account."
-                )
-            )
-            .font(.caption)
-            .foregroundStyle(.secondary)
+            HStack {
+                Text(bannerTitle)
+                    .font(.headline.weight(.heavy))
+                    .foregroundStyle(.black)
+                Spacer()
+                Image(systemName: "car.side.fill")
+                    .foregroundStyle(.black.opacity(0.75))
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 11)
+            .background(Color.amberAccent)
+            .clipShape(RoundedRectangle(cornerRadius: 12))
         }
-        .padding()
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.white.opacity(0.04))
-        .clipShape(RoundedRectangle(cornerRadius: 18))
     }
 
-    private var registerCard: some View {
+    private var loginSection: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text(state.t("Neues Konto registrieren", "Register New Account"))
-                .font(.title3.weight(.bold))
-                .foregroundStyle(.white)
+            VStack(alignment: .leading, spacing: 5) {
+                Text(state.t("E-Mail-Adresse", "Email Address"))
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                TextField(state.t("E-Mail-Adresse", "Email Address"), text: $email)
+                    .keyboardType(.emailAddress)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .padding(13)
+                    .background(Color.white.opacity(0.06))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 12)
+                            .stroke(Color.white.opacity(0.18), lineWidth: 1)
+                    )
+                    .foregroundStyle(.white)
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
+            }
 
+            if !showResetFlow {
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(state.t("Passwort", "Password"))
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                    HStack {
+                        Group {
+                            if passwordVisible {
+                                TextField(state.t("Passwort", "Password"), text: $password)
+                            } else {
+                                SecureField(state.t("Passwort", "Password"), text: $password)
+                            }
+                        }
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .foregroundStyle(.white)
+
+                        Button {
+                            passwordVisible.toggle()
+                        } label: {
+                            Image(systemName: passwordVisible ? "eye.slash" : "eye")
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .padding(13)
+                    .background(Color.white.opacity(0.06))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 12)
+                            .stroke(Color.white.opacity(0.18), lineWidth: 1)
+                    )
+                    .clipShape(RoundedRectangle(cornerRadius: 12))
+                }
+
+                HStack {
+                    Spacer()
+                    Button {
+                        errorMsg = nil
+                        resetStatusMsg = nil
+                        showResetFlow = true
+                    } label: {
+                        Text(state.t("Passwort vergessen?", "Forgot password?"))
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.amberAccent)
+                    }
+                }
+
+                Button {
+                    stayLoggedIn.toggle()
+                } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: stayLoggedIn ? "checkmark.square.fill" : "square")
+                            .font(.title3)
+                            .foregroundStyle(stayLoggedIn ? Color.amberAccent : Color.secondary)
+                        Text(state.t("Angemeldet bleiben", "Stay signed in"))
+                            .font(.subheadline)
+                            .foregroundStyle(.white)
+                    }
+                }
+                .padding(.vertical, 2)
+
+                if let errorMsg {
+                    Text(errorMsg)
+                        .font(.footnote)
+                        .foregroundStyle(.red)
+                }
+
+                HStack {
+                    Spacer()
+                    Button {
+                        Task { await handleLogin() }
+                    } label: {
+                        HStack {
+                            if loading { ProgressView().tint(.black) }
+                            Text(
+                                loading
+                                    ? state.t("ANMELDUNG...", "SIGNING IN...")
+                                    : state.t("ANMELDEN", "SIGN IN")
+                            )
+                        }
+                        .font(.subheadline.weight(.heavy))
+                        .frame(minWidth: 210)
+                        .padding(.vertical, 14)
+                        .background(Color.amberAccent)
+                        .foregroundStyle(.black)
+                        .clipShape(Capsule())
+                    }
+                    .disabled(loading)
+                    Spacer()
+                }
+                .padding(.top, 6)
+
+                HStack(spacing: 4) {
+                    Spacer()
+                    Text(state.t("Noch kein Konto?", "No account yet?"))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                    Button {
+                        errorMsg = nil
+                        mode = .register
+                    } label: {
+                        Text(state.t("JETZT REGISTRIEREN!", "REGISTER NOW!"))
+                            .font(.footnote.weight(.heavy))
+                            .underline()
+                            .foregroundStyle(.amberAccent)
+                    }
+                    Spacer()
+                }
+                .padding(.top, 8)
+            } else {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(
+                        state.t(
+                            "Wir senden Ihnen einen 6-stelligen Reset-Code per E-Mail.",
+                            "We will send a 6-digit reset code to your email."
+                        )
+                    )
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+
+                    if resetCodeSent {
+                        TextField(state.t("6-stelliger Reset-Code *", "6-digit Reset Code *"), text: $resetCode)
+                            .keyboardType(.numberPad)
+                            .padding(12)
+                            .background(Color.white.opacity(0.06))
+                            .foregroundStyle(.white)
+                            .clipShape(RoundedRectangle(cornerRadius: 12))
+
+                        SecureField(state.t("Neues Passwort (min. 6 Zeichen) *", "New Password (min. 6 chars) *"), text: $resetNewPassword)
+                            .padding(12)
+                            .background(Color.white.opacity(0.06))
+                            .foregroundStyle(.white)
+                            .clipShape(RoundedRectangle(cornerRadius: 12))
+                    }
+
+                    if let resetStatusMsg {
+                        Text(resetStatusMsg)
+                            .font(.caption)
+                            .foregroundStyle(.green)
+                    }
+
+                    if let errorMsg {
+                        Text(errorMsg)
+                            .font(.footnote)
+                            .foregroundStyle(.red)
+                    }
+
+                    HStack(spacing: 10) {
+                        Button {
+                            showResetFlow = false
+                            resetCodeSent = false
+                            resetStatusMsg = nil
+                            errorMsg = nil
+                        } label: {
+                            Text(state.t("Zurück", "Back"))
+                                .font(.caption.weight(.semibold))
+                                .padding(.horizontal, 14)
+                                .padding(.vertical, 12)
+                                .background(Color.white.opacity(0.08))
+                                .foregroundStyle(.white)
+                                .clipShape(RoundedRectangle(cornerRadius: 10))
+                        }
+
+                        Button {
+                            Task {
+                                if resetCodeSent {
+                                    await handleConfirmReset()
+                                } else {
+                                    await handleSendResetCode()
+                                }
+                            }
+                        } label: {
+                            Text(
+                                resetCodeSent
+                                    ? state.t("Passwort speichern", "Save New Password")
+                                    : state.t("Reset-Code senden", "Send Reset Code")
+                            )
+                            .font(.caption.weight(.bold))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 12)
+                            .background(Color.amberAccent)
+                            .foregroundStyle(.black)
+                            .clipShape(RoundedRectangle(cornerRadius: 10))
+                        }
+                        .disabled(loading)
+                    }
+                }
+                .padding(12)
+                .background(Color.white.opacity(0.05))
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+            }
+        }
+        .padding(.top, 6)
+    }
+
+    private var registerSection: some View {
+        VStack(alignment: .leading, spacing: 12) {
             VStack(alignment: .leading, spacing: 6) {
                 Text(state.t("Ihr Status / Besitzrecht *", "Your Status / Authorization *"))
                     .font(.caption.weight(.semibold))
@@ -179,11 +377,28 @@ struct AuthView: View {
                 .foregroundStyle(.white)
                 .clipShape(RoundedRectangle(cornerRadius: 12))
 
-            SecureField(state.t("Passwort (min. 6 Zeichen) *", "Password (min. 6 chars) *"), text: $password)
-                .padding(12)
-                .background(Color.white.opacity(0.06))
+            HStack {
+                Group {
+                    if passwordVisible {
+                        TextField(state.t("Passwort (min. 6 Zeichen) *", "Password (min. 6 chars) *"), text: $password)
+                    } else {
+                        SecureField(state.t("Passwort (min. 6 Zeichen) *", "Password (min. 6 chars) *"), text: $password)
+                    }
+                }
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
                 .foregroundStyle(.white)
-                .clipShape(RoundedRectangle(cornerRadius: 12))
+
+                Button {
+                    passwordVisible.toggle()
+                } label: {
+                    Image(systemName: passwordVisible ? "eye.slash" : "eye")
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .padding(12)
+            .background(Color.white.opacity(0.06))
+            .clipShape(RoundedRectangle(cornerRadius: 12))
 
             TextField(state.t("Wohnadresse (Straße & Hausnr.) *", "Home Address (Street & No.) *"), text: $streetAddress)
                 .padding(12)
@@ -222,7 +437,7 @@ struct AuthView: View {
             .tint(.amberAccent)
 
             Button {
-                showLegal = true
+                activeLegalTab = .agb
             } label: {
                 Label(
                     state.t("AGB & Datenschutz lesen", "Read Terms & Privacy"),
@@ -246,162 +461,65 @@ struct AuthView: View {
                     Text(
                         loading
                             ? state.t("Konto wird erstellt...", "Creating account...")
-                            : state.t("Registrieren & Anmelden", "Register & Sign In")
+                            : state.t("REGISTRIEREN & ANMELDEN", "REGISTER & SIGN IN")
                     )
                 }
-                .font(.headline.weight(.bold))
+                .font(.headline.weight(.heavy))
                 .frame(maxWidth: .infinity)
                 .padding(.vertical, 15)
                 .background(Color.amberAccent)
                 .foregroundStyle(.black)
-                .clipShape(RoundedRectangle(cornerRadius: 14))
+                .clipShape(Capsule())
             }
             .disabled(loading)
+
+            HStack(spacing: 4) {
+                Spacer()
+                Text(state.t("Bereits ein Konto?", "Already have an account?"))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                Button {
+                    errorMsg = nil
+                    mode = .login
+                } label: {
+                    Text(state.t("ZUM LOGIN", "SIGN IN"))
+                        .font(.footnote.weight(.heavy))
+                        .underline()
+                        .foregroundStyle(.amberAccent)
+                }
+                Spacer()
+            }
+            .padding(.top, 4)
         }
         .padding()
         .background(Color.white.opacity(0.04))
         .clipShape(RoundedRectangle(cornerRadius: 20))
     }
 
-    private var loginCard: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text(state.t("Mit bestehendem Konto anmelden", "Sign In to Your Account"))
-                .font(.title3.weight(.bold))
-                .foregroundStyle(.white)
-
-            TextField(state.t("E-Mail-Adresse *", "Email Address *"), text: $email)
-                .keyboardType(.emailAddress)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-                .padding(12)
-                .background(Color.white.opacity(0.06))
-                .foregroundStyle(.white)
-                .clipShape(RoundedRectangle(cornerRadius: 12))
-
-            if !showResetFlow {
-                SecureField(state.t("Passwort *", "Password *"), text: $password)
-                    .padding(12)
-                    .background(Color.white.opacity(0.06))
-                    .foregroundStyle(.white)
-                    .clipShape(RoundedRectangle(cornerRadius: 12))
-
-                Button {
-                    errorMsg = nil
-                    resetStatusMsg = nil
-                    showResetFlow = true
-                } label: {
-                    Text(state.t("Passwort vergessen?", "Forgot password?"))
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.amberAccent)
-                }
-            } else {
-                VStack(alignment: .leading, spacing: 10) {
-                    Text(
-                        state.t(
-                            "Passwort zurücksetzen (6-stelliger E-Mail-Code)",
-                            "Reset Password (6-digit email code)"
-                        )
-                    )
-                    .font(.caption.weight(.bold))
-                    .foregroundStyle(.amberAccent)
-
-                    if resetCodeSent {
-                        TextField(state.t("6-stelliger Reset-Code *", "6-digit Reset Code *"), text: $resetCode)
-                            .keyboardType(.numberPad)
-                            .padding(12)
-                            .background(Color.white.opacity(0.06))
-                            .foregroundStyle(.white)
-                            .clipShape(RoundedRectangle(cornerRadius: 12))
-
-                        SecureField(state.t("Neues Passwort (min. 6 Zeichen) *", "New Password (min. 6 chars) *"), text: $resetNewPassword)
-                            .padding(12)
-                            .background(Color.white.opacity(0.06))
-                            .foregroundStyle(.white)
-                            .clipShape(RoundedRectangle(cornerRadius: 12))
-                    }
-
-                    if let resetStatusMsg {
-                        Text(resetStatusMsg)
-                            .font(.caption)
-                            .foregroundStyle(.green)
-                    }
-
-                    HStack(spacing: 10) {
-                        Button {
-                            showResetFlow = false
-                            resetCodeSent = false
-                            resetStatusMsg = nil
-                            errorMsg = nil
-                        } label: {
-                            Text(state.t("Zurück", "Back"))
-                                .font(.caption.weight(.semibold))
-                                .padding(.horizontal, 14)
-                                .padding(.vertical, 12)
-                                .background(Color.white.opacity(0.08))
-                                .foregroundStyle(.white)
-                                .clipShape(RoundedRectangle(cornerRadius: 10))
-                        }
-
-                        Button {
-                            Task {
-                                if resetCodeSent {
-                                    await handleConfirmReset()
-                                } else {
-                                    await handleSendResetCode()
-                                }
-                            }
-                        } label: {
-                            Text(
-                                resetCodeSent
-                                    ? state.t("Passwort speichern", "Save New Password")
-                                    : state.t("Code per E-Mail senden", "Send Reset Code")
-                            )
-                            .font(.caption.weight(.bold))
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 12)
-                            .background(Color.amberAccent)
-                            .foregroundStyle(.black)
-                            .clipShape(RoundedRectangle(cornerRadius: 10))
-                        }
-                        .disabled(loading)
-                    }
-                }
-                .padding(12)
-                .background(Color.white.opacity(0.05))
-                .clipShape(RoundedRectangle(cornerRadius: 12))
+    private var bottomLegalBar: some View {
+        VStack(spacing: 0) {
+            Divider()
+                .overlay(Color.amberAccent.opacity(0.45))
+            HStack(spacing: 18) {
+                legalBarButton(.impressum, state.t("Impressum", "Legal Notice"))
+                legalBarButton(.datenschutz, state.t("Datenschutz", "Privacy"))
+                legalBarButton(.agb, state.t("AGB", "Terms"))
+                legalBarButton(.kontakt, state.t("Kontakt", "Contact"))
             }
-
-            if let errorMsg {
-                Text(errorMsg)
-                    .font(.footnote)
-                    .foregroundStyle(.red)
-            }
-
-            if !showResetFlow {
-                Button {
-                    Task { await handleLogin() }
-                } label: {
-                    HStack {
-                        if loading { ProgressView().tint(.black) }
-                        Text(
-                            loading
-                                ? state.t("Anmeldung...", "Signing in...")
-                                : state.t("Anmelden", "Sign In")
-                        )
-                    }
-                    .font(.headline.weight(.bold))
-                    .frame(maxWidth: .infinity)
-                    .padding(.vertical, 15)
-                    .background(Color.amberAccent)
-                    .foregroundStyle(.black)
-                    .clipShape(RoundedRectangle(cornerRadius: 14))
-                }
-                .disabled(loading)
-            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 12)
+            .background(Color(red: 0.06, green: 0.09, blue: 0.14))
         }
-        .padding()
-        .background(Color.white.opacity(0.04))
-        .clipShape(RoundedRectangle(cornerRadius: 20))
+    }
+
+    private func legalBarButton(_ tab: LegalTab, _ label: String) -> some View {
+        Button {
+            activeLegalTab = tab
+        } label: {
+            Text(label)
+                .font(.caption.weight(.medium))
+                .foregroundStyle(.white)
+        }
     }
 
     private func handleRegister() async {
@@ -415,8 +533,8 @@ struct AuthView: View {
         guard !cleanName.isEmpty, !cleanEmail.isEmpty, !cleanPhone.isEmpty,
               !cleanAddr.isEmpty, !cleanSpot.isEmpty else {
             errorMsg = state.t(
-                "Bitte alle Pflichtfelder inklusive Adresse und Stellplatz ausfüllen.",
-                "Please fill in all mandatory fields including address and spot."
+                "Bitte alle Pflichtfelder inklusive Adresse und Wohnort ausfüllen.",
+                "Please fill in all mandatory fields including address and city."
             )
             return
         }
@@ -452,7 +570,7 @@ struct AuthView: View {
                     bezirk: bezirk
                 )
             )
-            state.applyAuthenticatedAccount(profile)
+            state.applyAuthenticatedAccount(profile, stayLoggedIn: true)
         } catch {
             errorMsg = error.localizedDescription
         }
@@ -477,7 +595,7 @@ struct AuthView: View {
                 email: cleanEmail,
                 password: password
             )
-            state.applyAuthenticatedAccount(profile)
+            state.applyAuthenticatedAccount(profile, stayLoggedIn: stayLoggedIn)
         } catch {
             errorMsg = error.localizedDescription
         }
@@ -519,7 +637,7 @@ struct AuthView: View {
                 code: resetCode,
                 newPassword: resetNewPassword
             )
-            state.applyAuthenticatedAccount(profile)
+            state.applyAuthenticatedAccount(profile, stayLoggedIn: stayLoggedIn)
         } catch {
             errorMsg = error.localizedDescription
         }

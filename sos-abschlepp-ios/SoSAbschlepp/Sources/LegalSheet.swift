@@ -5,6 +5,7 @@ enum LegalTab: String, CaseIterable, Identifiable {
     case widerruf
     case datenschutz
     case impressum
+    case kontakt
     case barrierefreiheit
 
     var id: String { rawValue }
@@ -19,6 +20,8 @@ enum LegalTab: String, CaseIterable, Identifiable {
             return state.t("Datenschutz", "Privacy (GDPR)")
         case .impressum:
             return state.t("Impressum", "Legal Notice")
+        case .kontakt:
+            return state.t("Kontakt", "Contact")
         case .barrierefreiheit:
             return state.t("Barrierefreiheit", "Accessibility")
         }
@@ -71,6 +74,8 @@ struct LegalSheet: View {
                             datenschutzContent
                         case .impressum:
                             impressumContent
+                        case .kontakt:
+                            kontaktContent
                         case .barrierefreiheit:
                             barrierefreiheitContent
                         }
@@ -255,6 +260,18 @@ struct LegalSheet: View {
                 state.t(
                     "Registergericht: [AMTSGERICHT]\nHandelsregister: [HRB-NUMMER]\nUSt-IdNr.: [DE-UMSATZSTEUER-ID]",
                     "Registry Court: [AMTSGERICHT]\nCommercial Register: [HRB NUMBER]\nVAT ID: [DE VAT ID]"
+                )
+            )
+        }
+    }
+
+    private var kontaktContent: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            legalSection(
+                state.t("24/7 Einsatz- & Dispositionszentrale Berlin", "24/7 Berlin Dispatch & Hotline"),
+                state.t(
+                    "Telefon / Hotline: +381 64 121 1193\nE-Mail: jovantrebaljevac@gmail.com\nStandort / Verwahrhof: Herzbergstraße 84, 10365 Berlin\nErreichbarkeit: Mo–So 00:00–24:00 Uhr",
+                    "Phone / Hotline: +381 64 121 1193\nEmail: jovantrebaljevac@gmail.com\nImpound Yard: Herzbergstraße 84, 10365 Berlin\nHours: Mon–Sun 00:00–24:00"
                 )
             )
         }

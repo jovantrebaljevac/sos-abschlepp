@@ -67,7 +67,7 @@ struct ReportView: View {
     @State private var showLegal = false
 
     private let contractTextDE =
-        "Abtretungserklärung (§ 398 BGB i. V. m. § 364 Abs. 1 BGB): Hiermit trete ich als berechtigter Besitzer/Eigentümer bzw. Bevollmächtigter meinen Schadensersatz- und Aufwendungsersatzanspruch (§§ 858, 859 BGB) gegen den Falschparker unwiderruflich an Erfüllung statt an SoS Abschlepp ab. Für den berechtigten Auftraggeber entstehen 0 € Kosten (auch bei Leerfahrt). Bei vorsätzlich falscher oder unberechtigter Meldung haftet der Auftraggeber gemäß § 5 AGB voll."
+        "Abtretungserklärung (§ 398 BGB i. V. m. § 364 Abs. 1 BGB): Hiermit trete ich als berechtigter Besitzer/Eigentümer bzw. Bevollmächtigter meinen Schadensersatz- und Aufwendungsersatzanspruch (§§ 858, 859 BGB) gegen den Falschparker unwiderruflich an Erfüllung statt an SOS Abschlepp ab. Für den berechtigten Auftraggeber entstehen 0 € Kosten (auch bei Leerfahrt). Bei vorsätzlich falscher oder unberechtigter Meldung haftet der Auftraggeber gemäß § 5 AGB voll."
 
     private var presets: [String] {
         state.lang == .de
@@ -418,7 +418,7 @@ struct ReportView: View {
             }
 
             Map(position: .constant(.region(region))) {
-                Marker("SoS Abschlepp", coordinate: center)
+                Marker("SOS Abschlepp", coordinate: center)
                     .tint(.amberAccent)
             }
             .frame(height: 155)

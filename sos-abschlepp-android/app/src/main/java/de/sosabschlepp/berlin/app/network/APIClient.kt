@@ -179,7 +179,7 @@ class APIClient(private val baseUrl: String) {
                 status = res.optString("status").takeIf { it.isNotBlank() },
                 statusLabelDe = res.optString("statusLabelDe").takeIf { it.isNotBlank() },
                 towedFromAddress = res.optString("towedFromAddress").takeIf { it.isNotBlank() },
-                yardName = res.optString("yardName", "SoS Abschlepp Verwahrhof Berlin-Lichtenberg"),
+                yardName = res.optString("yardName", "SOS Abschlepp Verwahrhof Berlin-Lichtenberg"),
                 yardAddress = res.optString("yardAddress", "Herzbergstraße 84, 10365 Berlin"),
                 yardPhone = res.optString("yardPhone", "+381641211193"),
                 yardHours = res.optString("yardHours", "Mo–So 00:00–24:00 (24/7 nach Anruf)"),

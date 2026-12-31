@@ -128,7 +128,7 @@ export async function downloadCaseConfirmationPdf(report: CaseReport): Promise<v
   doc.text("AUFTRAGNEHMER / ZESSIONAR", rightX + 3.5, y + 5.5);
   doc.setTextColor(15, 23, 42);
   doc.setFontSize(9.5);
-  doc.text("SoS Abschlepp Berlin", rightX + 3.5, y + 11);
+  doc.text("SOS Abschlepp Berlin", rightX + 3.5, y + 11);
   doc.setFont("helvetica", "normal");
   doc.setFontSize(8.2);
   doc.text("Herzbergstraße 84, 10365 Berlin", rightX + 3.5, y + 16);
@@ -374,7 +374,7 @@ export async function downloadCaseConfirmationPdf(report: CaseReport): Promise<v
     doc.setFontSize(7.5);
     doc.setTextColor(100, 116, 139);
     doc.text(
-      "SoS Abschlepp Berlin  |  Herzbergstraße 84, 10365 Berlin  |  jovantrebaljevac@gmail.com  |  Dieses Dokument wurde elektronisch erstellt.",
+      "SOS Abschlepp Berlin  |  Herzbergstraße 84, 10365 Berlin  |  jovantrebaljevac@gmail.com  |  Dieses Dokument wurde elektronisch erstellt.",
       margin,
       pageHeight - 7.5
     );

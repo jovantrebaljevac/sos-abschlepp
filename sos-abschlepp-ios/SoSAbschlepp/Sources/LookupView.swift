@@ -17,7 +17,7 @@ struct LookupView: View {
         status: nil,
         statusLabelDe: nil,
         towedFromAddress: nil,
-        yardName: "SoS Abschlepp Verwahrhof Berlin-Lichtenberg",
+        yardName: "SOS Abschlepp Verwahrhof Berlin-Lichtenberg",
         yardAddress: "Herzbergstraße 84, 10365 Berlin",
         yardPhone: "+381641211193",
         yardHours: "Mo–So 00:00–24:00 (24/7)",

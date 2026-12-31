@@ -156,8 +156,8 @@ fun LegalDialog(
                             LegalCard(
                                 state.t("§ 1 Geltungsbereich & Vertragspartner", "§ 1 Scope & Contracting Parties"),
                                 state.t(
-                                    "Diese AGB gelten für alle Verträge zwischen SoS Abschlepp (Herzbergstraße 84, 10365 Berlin) und den nutzenden Berechtigten über die Vermittlung und Durchführung von Abschlepp- und Umsetzungsmaßnahmen auf privaten Grundstücken in Berlin.",
-                                    "These Terms govern all contracts between SoS Abschlepp (Herzbergstraße 84, 10365 Berlin) and authorized clients regarding towing and relocation services on private property in Berlin."
+                                    "Diese AGB gelten für alle Verträge zwischen SOS Abschlepp (Herzbergstraße 84, 10365 Berlin) und den nutzenden Berechtigten über die Vermittlung und Durchführung von Abschlepp- und Umsetzungsmaßnahmen auf privaten Grundstücken in Berlin.",
+                                    "These Terms govern all contracts between SOS Abschlepp (Herzbergstraße 84, 10365 Berlin) and authorized clients regarding towing and relocation services on private property in Berlin."
                                 )
                             )
                             LegalCard(
@@ -170,8 +170,8 @@ fun LegalDialog(
                             LegalCard(
                                 state.t("§ 3 Kosten & Abtretung an Erfüllung statt", "§ 3 Fees & Claim Assignment (§ 398 BGB)"),
                                 state.t(
-                                    "Für berechtigte Melder entstehen 0 € Kosten (auch bei einer Leerfahrt, sofern keine vorsätzlich falschen Angaben gemacht wurden). Der Melder tritt seinen Schadensersatz- und Aufwendungsersatzanspruch gegen den Falschparker gemäß § 398 BGB i. V. m. § 364 Abs. 1 BGB an Erfüllung statt an SoS Abschlepp ab.",
-                                    "Authorized reporters pay €0 (even on an empty run, provided no intentionally false information was submitted). The reporter assigns their statutory reimbursement claim against the offender to SoS Abschlepp in lieu of performance (§ 398 BGB in conjunction with § 364(1) BGB)."
+                                    "Für berechtigte Melder entstehen 0 € Kosten (auch bei einer Leerfahrt, sofern keine vorsätzlich falschen Angaben gemacht wurden). Der Melder tritt seinen Schadensersatz- und Aufwendungsersatzanspruch gegen den Falschparker gemäß § 398 BGB i. V. m. § 364 Abs. 1 BGB an Erfüllung statt an SOS Abschlepp ab.",
+                                    "Authorized reporters pay €0 (even on an empty run, provided no intentionally false information was submitted). The reporter assigns their statutory reimbursement claim against the offender to SOS Abschlepp in lieu of performance (§ 398 BGB in conjunction with § 364(1) BGB)."
                                 )
                             )
                             LegalCard(
@@ -184,8 +184,8 @@ fun LegalDialog(
                             LegalCard(
                                 state.t("§ 5 Schutzklausel & Haftung bei Falschmeldung", "§ 5 Anti-False-Report Clause & Liability"),
                                 state.t(
-                                    "Erweist sich eine Meldung als unberechtigt, wahrheitswidrig oder manipuliert, haftet der Melder unbeschränkt für alle Abschlepp-, Leerfahrt-, Verwahr- und Rechtsverfolgungskosten und stellt SoS Abschlepp von Ansprüchen Dritter frei. Strafanzeige (§ 263 StGB) bleibt bei Vorsatz vorbehalten.",
-                                    "If a report proves unauthorized, untruthful, or manipulated, the reporter is fully liable for all towing, empty-run, storage, and legal costs and indemnifies SoS Abschlepp against all third-party claims."
+                                    "Erweist sich eine Meldung als unberechtigt, wahrheitswidrig oder manipuliert, haftet der Melder unbeschränkt für alle Abschlepp-, Leerfahrt-, Verwahr- und Rechtsverfolgungskosten und stellt SOS Abschlepp von Ansprüchen Dritter frei. Strafanzeige (§ 263 StGB) bleibt bei Vorsatz vorbehalten.",
+                                    "If a report proves unauthorized, untruthful, or manipulated, the reporter is fully liable for all towing, empty-run, storage, and legal costs and indemnifies SOS Abschlepp against all third-party claims."
                                 )
                             )
                             LegalCard(
@@ -218,8 +218,8 @@ fun LegalDialog(
                             LegalCard(
                                 state.t("Verantwortlicher (Art. 4 Nr. 7 DSGVO)", "Controller (Art. 4(7) GDPR)"),
                                 state.t(
-                                    "SoS Abschlepp (Projektbetrieb), Kontakt: jovantrebaljevac@gmail.com, Telefon: +381 64 121 1193.",
-                                    "SoS Abschlepp (Operations), Email: jovantrebaljevac@gmail.com, Phone: +381 64 121 1193."
+                                    "SOS Abschlepp (Projektbetrieb), Kontakt: jovantrebaljevac@gmail.com, Telefon: +381 64 121 1193.",
+                                    "SOS Abschlepp (Operations), Email: jovantrebaljevac@gmail.com, Phone: +381 64 121 1193."
                                 )
                             )
                             LegalCard(
@@ -263,8 +263,8 @@ fun LegalDialog(
                             LegalCard(
                                 state.t("Erklärung zur Barrierefreiheit (BFSG / WCAG 2.1 AA)", "Accessibility Statement (BFSG / WCAG 2.1 AA)"),
                                 state.t(
-                                    "Wir sind bemüht, die SoS Abschlepp App und Website im Einklang mit dem Barrierefreiheitsstärkungsgesetz (BFSG) und den WCAG 2.1 AA Richtlinien barrierefrei zugänglich zu machen.",
-                                    "We strive to keep the SoS Abschlepp app and website accessible under the German Accessibility Strengthening Act (BFSG) and WCAG 2.1 AA standards."
+                                    "Wir sind bemüht, die SOS Abschlepp App und Website im Einklang mit dem Barrierefreiheitsstärkungsgesetz (BFSG) und den WCAG 2.1 AA Richtlinien barrierefrei zugänglich zu machen.",
+                                    "We strive to keep the SOS Abschlepp app and website accessible under the German Accessibility Strengthening Act (BFSG) and WCAG 2.1 AA standards."
                                 )
                             )
                         }

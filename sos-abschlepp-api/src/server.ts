@@ -279,7 +279,7 @@ app.post("/public/register", requirePublicKey, async (req, res) => {
 
     const welcomeHtml = `
       <div style="font-family:system-ui,sans-serif;max-width:600px;padding:24px;background:#0f172a;color:#f8fafc;border-radius:16px;">
-        <h2 style="color:#f59e0b;margin-top:0;">Willkommen bei SoS Abschlepp!</h2>
+        <h2 style="color:#f59e0b;margin-top:0;">Willkommen bei SOS Abschlepp!</h2>
         <p>Ihr Konto <strong>${escapeHtml(acc.accountId)}</strong> wurde erfolgreich aktiviert.</p>
         <p><strong>Registrierter Wohnort:</strong> ${escapeHtml(acc.streetAddress)} (${escapeHtml(acc.spotDescription)}, Berlin-${escapeHtml(acc.bezirk)})</p>
         <p>Ab sofort können Sie Falschparker direkt in 30 Sekunden per App melden. Alle künftigen Meldungen und § 398 BGB Abtretungs-PDFs erhalten Sie an diese E-Mail-Adresse.</p>
@@ -288,9 +288,9 @@ app.post("/public/register", requirePublicKey, async (req, res) => {
 
     await sendOwnerEmail({
       toEmail: acc.email,
-      subject: `Konto aktiviert (${acc.accountId}) — SoS Abschlepp`,
+      subject: `Konto aktiviert (${acc.accountId}) — SOS Abschlepp`,
       html: welcomeHtml,
-      text: `Ihr SoS Abschlepp Konto (${acc.accountId}) ist aktiv. Wohnort: ${acc.streetAddress} (${acc.spotDescription}).`,
+      text: `Ihr SOS Abschlepp Konto (${acc.accountId}) ist aktiv. Wohnort: ${acc.streetAddress} (${acc.spotDescription}).`,
       previewName: `${acc.accountId}-welcome`,
     }).catch(() => {});
 
@@ -339,7 +339,7 @@ app.post("/public/forgot-password", requirePublicKey, async (req, res) => {
 
     const html = `
       <div style="font-family:system-ui,sans-serif;max-width:560px;padding:24px;background:#0f172a;color:#f8fafc;border-radius:16px;">
-        <h2 style="color:#f59e0b;margin-top:0;">Passwort zurücksetzen — SoS Abschlepp</h2>
+        <h2 style="color:#f59e0b;margin-top:0;">Passwort zurücksetzen — SOS Abschlepp</h2>
         <p>Ihr Bestätigungscode lautet:</p>
         <div style="font-size:28px;font-weight:800;letter-spacing:6px;font-family:monospace;color:#f59e0b;background:#1e293b;padding:14px 20px;border-radius:10px;display:inline-block;">
           ${escapeHtml(created.code)}
@@ -350,9 +350,9 @@ app.post("/public/forgot-password", requirePublicKey, async (req, res) => {
 
     await sendOwnerEmail({
       toEmail: created.account.email,
-      subject: `Reset-Code (${created.code}) — SoS Abschlepp`,
+      subject: `Reset-Code (${created.code}) — SOS Abschlepp`,
       html,
-      text: `Ihr SoS Abschlepp Reset-Code lautet: ${created.code} (15 Minuten gültig).`,
+      text: `Ihr SOS Abschlepp Reset-Code lautet: ${created.code} (15 Minuten gültig).`,
       previewName: `RESET-${created.account.accountId}`,
     });
 
@@ -403,7 +403,7 @@ app.post("/public/delete-account", requirePublicKey, async (req, res) => {
 
     await sendOwnerEmail({
       toEmail: email,
-      subject: `Konto gelöscht (${result.deletedAccountId}) — SoS Abschlepp`,
+      subject: `Konto gelöscht (${result.deletedAccountId}) — SOS Abschlepp`,
       html: `<div style="font-family:system-ui,sans-serif;padding:24px;background:#0f172a;color:#f8fafc;border-radius:16px;"><h2 style="color:#f59e0b;">Konto gelöscht</h2><p>Ihr Konto <strong>${escapeHtml(result.deletedAccountId)}</strong> wurde gemäß DSGVO vollständig aus dem System entfernt.</p></div>`,
       text: `Ihr Konto ${result.deletedAccountId} wurde vollständig gelöscht.`,
       previewName: `DEL-${result.deletedAccountId}`,
@@ -449,7 +449,7 @@ app.post("/public/objection", requirePublicKey, async (req, res) => {
     });
 
     await sendOwnerSms(
-      `SoS Abschlepp Widerspruch ${objectionId} zu ${caseNumberOrPlate} von ${driverName}. Details im E-Mail-Postfach.`
+      `SOS Abschlepp Widerspruch ${objectionId} zu ${caseNumberOrPlate} von ${driverName}. Details im E-Mail-Postfach.`
     );
 
     res.status(201).json({
@@ -715,7 +715,7 @@ app.post("/public/cases", requirePublicKey, async (req, res) => {
     const html = `
       <div style="font-family:system-ui,-apple-system,sans-serif;max-width:640px;margin:0 auto;padding:24px;background:#0f172a;color:#f8fafc;border-radius:16px;">
         <div style="font-size:12px;font-weight:700;color:#f59e0b;text-transform:uppercase;letter-spacing:1px;">
-          SoS Abschlepp • Neue Falschparker-Meldung
+          SOS Abschlepp • Neue Falschparker-Meldung
         </div>
         <h1 style="margin:6px 0 4px;font-size:28px;font-family:monospace;">${escapeHtml(licensePlate)}</h1>
         <div style="color:#94a3b8;font-size:14px;margin-bottom:20px;">${escapeHtml(caseNumber)} • Eingang: ${escapeHtml(nowDe)}</div>
@@ -768,7 +768,7 @@ app.post("/public/cases", requirePublicKey, async (req, res) => {
     });
 
     const contractPdfAttachment: AttachmentItem = {
-      filename: `${caseNumber}-Abtretungsvertrag-SoS-Abschlepp.pdf`,
+      filename: `${caseNumber}-Abtretungsvertrag-SOS-Abschlepp.pdf`,
       content: contractPdfBuffer,
       contentType: "application/pdf",
     };
@@ -799,7 +799,7 @@ app.post("/public/cases", requirePublicKey, async (req, res) => {
       const reporterHtml = `
       <div style="font-family:system-ui,-apple-system,sans-serif;max-width:600px;margin:0 auto;padding:24px;background:#0f172a;color:#f8fafc;border-radius:16px;">
         <div style="font-size:12px;font-weight:700;color:#10b981;text-transform:uppercase;letter-spacing:1px;">
-          SoS Abschlepp • Eingangsbestätigung
+          SOS Abschlepp • Eingangsbestätigung
         </div>
         <h2 style="margin:10px 0 8px;color:#ffffff;">Vielen Dank für Ihre Meldung (${escapeHtml(caseNumber)})</h2>
         <p style="font-size:14px;line-height:1.6;color:#cbd5e1;margin:0 0 14px;">
@@ -812,16 +812,16 @@ app.post("/public/cases", requirePublicKey, async (req, res) => {
           Im Anhang dieser E-Mail erhalten Sie Ihren rechtsverbindlich unterzeichneten <strong>Abtretungs- und Abschleppvertrag (§ 398 BGB)</strong> als PDF-Dokument für Ihre Unterlagen (0,00 € Kostenrisiko bei berechtigter Beauftragung).
         </p>
         <div style="padding-top:14px;border-top:1px solid #1e293b;font-size:12px;color:#94a3b8;">
-          SoS Abschlepp Berlin • 24/7 Parkraum-Management
+          SOS Abschlepp Berlin • 24/7 Parkraum-Management
         </div>
       </div>
     `;
 
-      const reporterText = `Vielen Dank für Ihre Meldung ${caseNumber} (${licensePlate}). Ihren unterzeichneten § 398 BGB Abtretungsvertrag finden Sie im PDF-Anhang dieser E-Mail. — SoS Abschlepp Berlin`;
+      const reporterText = `Vielen Dank für Ihre Meldung ${caseNumber} (${licensePlate}). Ihren unterzeichneten § 398 BGB Abtretungsvertrag finden Sie im PDF-Anhang dieser E-Mail. — SOS Abschlepp Berlin`;
 
       const copyRes = await sendOwnerEmail({
         toEmail: reporterEmail,
-        subject: `Abtretungsvertrag & Bestätigung ${caseNumber} — SoS Abschlepp`,
+        subject: `Abtretungsvertrag & Bestätigung ${caseNumber} — SOS Abschlepp`,
         html: reporterHtml,
         text: reporterText,
         attachments: [contractPdfAttachment],
@@ -831,7 +831,7 @@ app.post("/public/cases", requirePublicKey, async (req, res) => {
     }
 
     await sendOwnerSms(
-      `SoS Abschlepp ${caseNumber}: ${licensePlate} in ${streetAddress} (${spotDescription}, ${bezirk}). GPS: ${primaryLat.toFixed(5)},${primaryLng.toFixed(5)}. Tel: ${reporterPhone}.`
+      `SOS Abschlepp ${caseNumber}: ${licensePlate} in ${streetAddress} (${spotDescription}, ${bezirk}). GPS: ${primaryLat.toFixed(5)},${primaryLng.toFixed(5)}. Tel: ${reporterPhone}.`
     );
 
     res.status(201).json({
@@ -903,5 +903,5 @@ app.post("/public/b2b", requirePublicKey, async (req, res) => {
 });
 
 app.listen(PORT, "0.0.0.0", () => {
-  console.log(`SoS Abschlepp Email+SMS Relay API running on http://0.0.0.0:${PORT}`);
+  console.log(`SOS Abschlepp Email+SMS Relay API running on http://0.0.0.0:${PORT}`);
 });

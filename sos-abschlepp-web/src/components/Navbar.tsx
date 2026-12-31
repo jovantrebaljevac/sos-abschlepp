@@ -23,11 +23,11 @@ export function Navbar() {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/sos-abschlepp-icon.png"
-            alt="SoS Abschlepp Logo"
+            alt="SOS Abschlepp Logo"
             className="h-10 w-10 rounded-xl border border-amber-500/40 object-cover"
           />
           <span className="text-base font-extrabold tracking-tight text-white">
-            SoS <span className="text-amber-400">ABSCHLEPP</span>
+            SOS <span className="text-amber-400">ABSCHLEPP</span>
           </span>
         </Link>
 

@@ -109,7 +109,7 @@ import java.util.Locale
 private enum class PickerSlot { CLOSEUP, WIDE_FRONT, WIDE_BACK, WIDE_LEFT, WIDE_RIGHT, DAMAGE }
 
 private const val CONTRACT_TEXT_DE =
-    "Abtretungserklärung (§ 398 BGB i. V. m. § 364 Abs. 1 BGB): Hiermit trete ich als berechtigter Besitzer/Eigentümer bzw. Bevollmächtigter meinen Schadensersatz- und Aufwendungsersatzanspruch (§§ 858, 859 BGB) gegen den Falschparker unwiderruflich an Erfüllung statt an SoS Abschlepp ab. Für den berechtigten Auftraggeber entstehen 0 € Kosten (auch bei Leerfahrt). Bei vorsätzlich falscher oder unberechtigter Meldung haftet der Auftraggeber gemäß § 5 AGB voll."
+    "Abtretungserklärung (§ 398 BGB i. V. m. § 364 Abs. 1 BGB): Hiermit trete ich als berechtigter Besitzer/Eigentümer bzw. Bevollmächtigter meinen Schadensersatz- und Aufwendungsersatzanspruch (§§ 858, 859 BGB) gegen den Falschparker unwiderruflich an Erfüllung statt an SOS Abschlepp ab. Für den berechtigten Auftraggeber entstehen 0 € Kosten (auch bei Leerfahrt). Bei vorsätzlich falscher oder unberechtigter Meldung haftet der Auftraggeber gemäß § 5 AGB voll."
 
 @Composable
 fun ReportScreen(
@@ -490,7 +490,7 @@ fun ReportScreen(
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                             TextButton(onClick = {
-                                val geoUri = Uri.parse("geo:${mapLat},${mapLng}?q=${mapLat},${mapLng}(SoS+Abschlepp)")
+                                val geoUri = Uri.parse("geo:${mapLat},${mapLng}?q=${mapLat},${mapLng}(SOS+Abschlepp)")
                                 context.startActivity(Intent(Intent.ACTION_VIEW, geoUri))
                             }) {
                                 Icon(Icons.AutoMirrored.Filled.OpenInNew, contentDescription = null, tint = AmberAccent, modifier = Modifier.size(14.dp))
@@ -506,7 +506,7 @@ fun ReportScreen(
                         lat = mapLat,
                         lng = mapLng,
                         onOpenExternalMap = {
-                            val geoUri = Uri.parse("geo:${mapLat},${mapLng}?q=${mapLat},${mapLng}(SoS+Abschlepp)")
+                            val geoUri = Uri.parse("geo:${mapLat},${mapLng}?q=${mapLat},${mapLng}(SOS+Abschlepp)")
                             context.startActivity(Intent(Intent.ACTION_VIEW, geoUri))
                         },
                         modifier = Modifier

@@ -26,14 +26,14 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: "SoS Abschlepp — Privates Abschleppen & Parkraum-Management Berlin",
+  title: "SOS Abschlepp — Privates Abschleppen & Parkraum-Management Berlin",
   description:
     "Falschparker auf Privatgrund in Berlin 24/7 kostenlos über unsere eigene Abschleppflotte entfernen lassen. Für Eigentümer, Mieter & Hausverwaltungen.",
   openGraph: {
     type: "website",
     locale: "de_DE",
-    siteName: "SoS Abschlepp Berlin",
-    title: "SoS Abschlepp — Falschparker in Berlin sofort abschleppen (0 €)",
+    siteName: "SOS Abschlepp Berlin",
+    title: "SOS Abschlepp — Falschparker in Berlin sofort abschleppen (0 €)",
     description:
       "Parkplatz in Berlin blockiert? Foto machen, digital unterschreiben – unser Abschleppwagen kommt sofort (24/7, 0 € für Berechtigte).",
     images: [
@@ -41,13 +41,13 @@ export const metadata: Metadata = {
         url: "/sos-abschlepp-logo.jpg",
         width: 960,
         height: 640,
-        alt: "SoS Abschlepp Berlin 24/7 Logo",
+        alt: "SOS Abschlepp Berlin 24/7 Logo",
       },
     ],
   },
   twitter: {
     card: "summary_large_image",
-    title: "SoS Abschlepp Berlin — 24/7 Falschparker-Service (0 €)",
+    title: "SOS Abschlepp Berlin — 24/7 Falschparker-Service (0 €)",
     description:
       "Falschparker auf Privatgrund in Berlin in 60 Sekunden melden. 0 € Kostenrisiko durch Abtretung (§ 398 BGB).",
     images: ["/sos-abschlepp-logo.jpg"],

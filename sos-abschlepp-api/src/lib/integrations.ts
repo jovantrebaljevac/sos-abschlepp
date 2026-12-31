@@ -32,7 +32,7 @@ const DEMO_CASE: CaseReport = {
   dispatch: {
     dispatchId: "DSP-BER-2026-DEMO",
     caseNumber: "BER-2026-DEMO",
-    partnerName: "SoS Abschlepp Flotte Berlin",
+    partnerName: "SOS Abschlepp Flotte Berlin",
     licensePlate: "B-SOS 2026",
     pickupAddress: "Friedrichstraße 120, 10117 Berlin",
     spotDescription: "Privatstellplatz Nr. 4 (Innenhof)",
@@ -92,7 +92,7 @@ export async function forwardToTowingPartner(params: {
   const dispatch: TowingDispatch = {
     dispatchId: `DSP-${params.caseNumber}`,
     caseNumber: params.caseNumber,
-    partnerName: process.env.TOW_PARTNER_NAME || "SoS Abschlepp Flotte Berlin",
+    partnerName: process.env.TOW_PARTNER_NAME || "SOS Abschlepp Flotte Berlin",
     licensePlate: params.licensePlate,
     pickupAddress: params.pickupAddress,
     spotDescription: params.spotDescription,

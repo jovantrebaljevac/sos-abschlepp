@@ -215,7 +215,7 @@ fun AuthScreen(state: AppState) {
                 .padding(horizontal = 20.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Centered Brand Logo
+            // Centered Brand Logo + Tagline
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -227,11 +227,26 @@ fun AuthScreen(state: AppState) {
             ) {
                 Image(
                     painter = painterResource(R.drawable.sos_logo),
-                    contentDescription = "SoS Abschlepp Logo",
+                    contentDescription = "SOS Abschlepp Logo",
                     contentScale = ContentScale.Fit,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(104.dp)
+                        .height(98.dp)
+                )
+            }
+
+            Box(
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = state.t(
+                        "Falschparker kostenlos abschleppen lassen",
+                        "Have illegal parkers towed for free"
+                    ),
+                    color = AmberAccent,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Bold
                 )
             }
 

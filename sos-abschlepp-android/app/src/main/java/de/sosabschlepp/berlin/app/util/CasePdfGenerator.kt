@@ -25,9 +25,9 @@ object CasePdfGenerator {
 
     private val clauses = listOf(
         "§ 1 Abtretung an Erfüllung statt (§ 398 BGB i. V. m. § 364 Abs. 1 BGB)" to
-            "Der Auftraggeber tritt hiermit seine Schadensersatz- und Aufwendungsersatzansprüche aus verbotener Eigenmacht (§§ 858, 859, 823 Abs. 2 BGB) gegen den Fahrer und Halter des Fahrzeugs unwiderruflich an SoS Abschlepp ab. SoS Abschlepp nimmt diese Abtretung an Erfüllung statt an.",
+            "Der Auftraggeber tritt hiermit seine Schadensersatz- und Aufwendungsersatzansprüche aus verbotener Eigenmacht (§§ 858, 859, 823 Abs. 2 BGB) gegen den Fahrer und Halter des Fahrzeugs unwiderruflich an SOS Abschlepp ab. SOS Abschlepp nimmt diese Abtretung an Erfüllung statt an.",
         "§ 2 Kostenfreiheit für berechtigte Auftraggeber (0,00 €)" to
-            "Die Beauftragung, Umsetzung, Beweissicherung und rechtliche Durchsetzung sind für den berechtigten Auftraggeber vollständig kostenfrei (0,00 € – auch bei Leerfahrt). Das Durchsetzungs- und Ausfallrisiko trägt allein SoS Abschlepp.",
+            "Die Beauftragung, Umsetzung, Beweissicherung und rechtliche Durchsetzung sind für den berechtigten Auftraggeber vollständig kostenfrei (0,00 € – auch bei Leerfahrt). Das Durchsetzungs- und Ausfallrisiko trägt allein SOS Abschlepp.",
         "§ 3 Berechtigung, Beschilderung & Sofortausführung (§ 356 Abs. 4 BGB)" to
             "Der Auftraggeber versichert, Eigentümer, Mieter oder Bevollmächtigter zu sein, dass keine Parkerlaubnis vorlag und die Fläche eindeutig beschildert ist. Mit Signatur wird der sofortige Einsatzbeginn verlangt.",
         "§ 4 Schutzklausel & Haftung bei Falschmeldung (§ 5 AGB / § 263 StGB)" to
@@ -111,7 +111,7 @@ object CasePdfGenerator {
                     textSize = 7.5f
                 }
                 c.drawText(
-                    "SoS Abschlepp Berlin • Herzbergstraße 84, 10365 Berlin • jovantrebaljevac@gmail.com • Elektronisch erstellt",
+                    "SOS Abschlepp Berlin • Herzbergstraße 84, 10365 Berlin • jovantrebaljevac@gmail.com • Elektronisch erstellt",
                     margin,
                     pageH - 16f,
                     tp
@@ -180,7 +180,7 @@ object CasePdfGenerator {
             c1.drawText("AUFTRAGNEHMER / ZESSIONAR", rightR.left + 10f, rightR.top + 16f, labelTp)
             drawMultiline(
                 c1,
-                "SoS Abschlepp Berlin\nHerzbergstraße 84, 10365 Berlin\n24/7 Notruf: +381 64 121 1193\njovantrebaljevac@gmail.com",
+                "SOS Abschlepp Berlin\nHerzbergstraße 84, 10365 Berlin\n24/7 Notruf: +381 64 121 1193\njovantrebaljevac@gmail.com",
                 rightR.left + 10f,
                 rightR.top + 22f,
                 colW - 20f,

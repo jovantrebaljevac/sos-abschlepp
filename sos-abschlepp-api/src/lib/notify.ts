@@ -23,7 +23,7 @@ export function getRelayConfig(): RelayConfig {
     ownerEmail: process.env.OWNER_EMAIL || "jovantrebaljevac@gmail.com",
     ownerPhone: process.env.OWNER_PHONE || "+381641211193",
     yardName:
-      process.env.YARD_NAME || "SoS Abschlepp Verwahrhof Berlin-Lichtenberg",
+      process.env.YARD_NAME || "SOS Abschlepp Verwahrhof Berlin-Lichtenberg",
     yardAddress:
       process.env.YARD_ADDRESS || "Herzbergstraße 84, 10365 Berlin",
     yardPhone: process.env.YARD_PHONE || "+381641211193",
@@ -138,7 +138,7 @@ export async function sendOwnerSms(shortText: string): Promise<void> {
       body: JSON.stringify({
         to: cfg.ownerPhone,
         text: shortText,
-        from: "SoSAbschlep",
+        from: "SOSAbschlep",
       }),
     }).catch(() => {});
     return;

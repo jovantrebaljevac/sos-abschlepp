@@ -99,11 +99,11 @@ struct AuthView: View {
     }
 
     private var headerBanner: some View {
-        VStack(spacing: 14) {
+        VStack(spacing: 10) {
             Image("SoSLogo")
                 .resizable()
                 .scaledToFit()
-                .frame(maxWidth: .infinity, maxHeight: 110)
+                .frame(maxWidth: .infinity, maxHeight: 102)
                 .padding(.vertical, 6)
                 .background(Color.black)
                 .clipShape(RoundedRectangle(cornerRadius: 14))
@@ -111,6 +111,16 @@ struct AuthView: View {
                     RoundedRectangle(cornerRadius: 14)
                         .stroke(Color.amberAccent.opacity(0.25), lineWidth: 1)
                 )
+
+            Text(
+                state.t(
+                    "Falschparker kostenlos abschleppen lassen",
+                    "Have illegal parkers towed for free"
+                )
+            )
+            .font(.subheadline.weight(.bold))
+            .foregroundStyle(.amberAccent)
+            .multilineTextAlignment(.center)
 
             HStack {
                 Text(bannerTitle)

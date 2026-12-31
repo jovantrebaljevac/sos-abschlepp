@@ -37,11 +37,11 @@ export function Footer() {
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src="/sos-abschlepp-icon.png"
-              alt="SoS Abschlepp"
+              alt="SOS Abschlepp"
               className="h-9 w-9 rounded-lg border border-amber-500/30 object-cover"
             />
             <p className="font-bold text-white">
-              SoS <span className="text-amber-400">ABSCHLEPP</span>
+              SOS <span className="text-amber-400">ABSCHLEPP</span>
             </p>
           </div>
           <p className="mt-2 leading-relaxed">

@@ -23,7 +23,7 @@ export default function HomePage() {
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/sos-abschlepp-logo.jpg"
-            alt="SoS Abschlepp Berlin 24/7"
+            alt="SOS Abschlepp Berlin 24/7"
             className="mx-auto mb-6 h-36 w-auto rounded-2xl border border-amber-500/35 bg-black object-contain shadow-xl shadow-amber-500/10 sm:h-48"
           />
 

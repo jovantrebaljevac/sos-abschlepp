@@ -2,8 +2,8 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "SoS Abschlepp — Falschparker & Abschleppdienst Berlin",
-    short_name: "SoS Abschlepp",
+    name: "SOS Abschlepp — Falschparker & Abschleppdienst Berlin",
+    short_name: "SOS Abschlepp",
     description:
       "Privaten Parkplatz in Berlin in 60 Sekunden freiräumen lassen. 100 % kostenlos für Eigentümer & Hausverwaltungen.",
     start_url: "/app",

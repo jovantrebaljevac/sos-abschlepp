@@ -22,8 +22,8 @@ export default function DatenschutzPage() {
           </h2>
           <p className="mt-2">
             {t(
-              "Verantwortlich für die Datenverarbeitung auf dieser Website und in der App ist der Betreiber von SoS Abschlepp, Herzbergstraße 84, 10365 Berlin, Telefon: +381 64 121 1193, E-Mail: jovantrebaljevac@gmail.com.",
-              "The controller responsible for data processing on this website and in the app is SoS Abschlepp, Herzbergstraße 84, 10365 Berlin, Germany, Phone: +381 64 121 1193, Email: jovantrebaljevac@gmail.com."
+              "Verantwortlich für die Datenverarbeitung auf dieser Website und in der App ist der Betreiber von SOS Abschlepp, Herzbergstraße 84, 10365 Berlin, Telefon: +381 64 121 1193, E-Mail: jovantrebaljevac@gmail.com.",
+              "The controller responsible for data processing on this website and in the app is SOS Abschlepp, Herzbergstraße 84, 10365 Berlin, Germany, Phone: +381 64 121 1193, Email: jovantrebaljevac@gmail.com."
             )}
           </p>
         </section>

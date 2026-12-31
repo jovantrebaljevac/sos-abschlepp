@@ -33,7 +33,7 @@ export default function ImpressumPage() {
           </h2>
           <div className="mt-2 space-y-1.5 rounded-xl border border-amber-500/25 bg-slate-950 p-4 font-mono text-xs text-slate-200">
             <p>
-              <span className="text-amber-400">[VOLLSTÄNDIGER FIRMENNAME inkl. Rechtsform, z. B. SoS Abschlepp UG (haftungsbeschränkt) / GmbH]</span>
+              <span className="text-amber-400">[VOLLSTÄNDIGER FIRMENNAME inkl. Rechtsform, z. B. SOS Abschlepp UG (haftungsbeschränkt) / GmbH]</span>
             </p>
             <p>
               <span className="text-amber-400">[LADUNGSFÄHIGE GESCHÄFTSADRESSE – Straße &amp; Hausnummer, kein Postfach! z. B. Herzbergstraße 84]</span>

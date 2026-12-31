@@ -42,8 +42,8 @@ export default function AGBPage() {
             </h2>
             <p className="mt-2">
               {t(
-                "(1) Diese Bedingungen (Teil A) gelten für sämtliche Verträge über das Umsetzen bzw. Abschleppen unberechtigt auf Privatgrundstücken abgestellter Kraftfahrzeuge zwischen dem berechtigten Auftraggeber (Eigentümer, Mieter, Pächter oder Hausverwaltung) und SoS Abschlepp.",
-                "(1) Part A governs all contracts for towing or relocating vehicles parked unlawfully on private property between the authorized Client (owner, tenant, or property manager) and SoS Abschlepp."
+                "(1) Diese Bedingungen (Teil A) gelten für sämtliche Verträge über das Umsetzen bzw. Abschleppen unberechtigt auf Privatgrundstücken abgestellter Kraftfahrzeuge zwischen dem berechtigten Auftraggeber (Eigentümer, Mieter, Pächter oder Hausverwaltung) und SOS Abschlepp.",
+                "(1) Part A governs all contracts for towing or relocating vehicles parked unlawfully on private property between the authorized Client (owner, tenant, or property manager) and SOS Abschlepp."
               )}
             </p>
           </section>
@@ -66,8 +66,8 @@ export default function AGBPage() {
             </h2>
             <p className="mt-2">
               {t(
-                "Für den berechtigten Auftraggeber ist die Beauftragung grundsätzlich kostenlos (0 € — auch bei einer Leerfahrt). Zur Abgeltung tritt der Auftraggeber seinen Schadensersatz- und Aufwendungsersatzanspruch (§§ 858, 859, 823 Abs. 2 BGB) gemäß § 398 BGB an Erfüllung statt (§ 364 Abs. 1 BGB) an SoS Abschlepp ab.",
-                "For authorized Clients, commissioning a tow is free of charge (€0 — including empty runs). To settle all costs, the Client assigns their statutory reimbursement claim against the offender (§ 398 BGB) in lieu of performance (§ 364(1) BGB) to SoS Abschlepp."
+                "Für den berechtigten Auftraggeber ist die Beauftragung grundsätzlich kostenlos (0 € — auch bei einer Leerfahrt). Zur Abgeltung tritt der Auftraggeber seinen Schadensersatz- und Aufwendungsersatzanspruch (§§ 858, 859, 823 Abs. 2 BGB) gemäß § 398 BGB an Erfüllung statt (§ 364 Abs. 1 BGB) an SOS Abschlepp ab.",
+                "For authorized Clients, commissioning a tow is free of charge (€0 — including empty runs). To settle all costs, the Client assigns their statutory reimbursement claim against the offender (§ 398 BGB) in lieu of performance (§ 364(1) BGB) to SOS Abschlepp."
               )}
             </p>
           </section>
@@ -90,8 +90,8 @@ export default function AGBPage() {
             </h2>
             <p className="mt-2">
               {t(
-                "Bei unberechtigter, wahrheitswidriger oder manipulierter Meldung (fehlende Berechtigung, erteilte Parkerlaubnis, falsche Fotos/Angaben) haftet der Auftraggeber voll für Anfahrts-, Leerfahrt-, Abschlepp-, Verwahr- sowie Rechtsverfolgungskosten und stellt SoS Abschlepp auf erstes Anfordern von sämtlichen Ansprüchen Dritter frei. Strafanzeige (§ 263 StGB) bleibt vorbehalten.",
-                "If a report proves unauthorized, untruthful, or manipulated, the Client is fully liable for all dispatch, empty-run, towing, storage, and legal costs and indemnifies SoS Abschlepp on first demand against third-party claims."
+                "Bei unberechtigter, wahrheitswidriger oder manipulierter Meldung (fehlende Berechtigung, erteilte Parkerlaubnis, falsche Fotos/Angaben) haftet der Auftraggeber voll für Anfahrts-, Leerfahrt-, Abschlepp-, Verwahr- sowie Rechtsverfolgungskosten und stellt SOS Abschlepp auf erstes Anfordern von sämtlichen Ansprüchen Dritter frei. Strafanzeige (§ 263 StGB) bleibt vorbehalten.",
+                "If a report proves unauthorized, untruthful, or manipulated, the Client is fully liable for all dispatch, empty-run, towing, storage, and legal costs and indemnifies SOS Abschlepp on first demand against third-party claims."
               )}
             </p>
           </section>

@@ -22,11 +22,11 @@ export interface ServerContractPdfInput {
 const CONTRACT_CLAUSES: Array<{ title: string; body: string }> = [
   {
     title: "§ 1 Abtretung an Erfüllung statt (§ 398 BGB i. V. m. § 364 Abs. 1 BGB)",
-    body: "Der Auftraggeber tritt hiermit seine gegenwärtigen und künftigen Schadensersatz-, Beseitigungs- und Aufwendungsersatzansprüche aus verbotener Eigenmacht (§§ 858, 859, 823 Abs. 2 BGB) gegen den Fahrer sowie den Halter des gemeldeten Fahrzeugs unwiderruflich an SoS Abschlepp ab. SoS Abschlepp nimmt diese Abtretung an Erfüllung statt an.",
+    body: "Der Auftraggeber tritt hiermit seine gegenwärtigen und künftigen Schadensersatz-, Beseitigungs- und Aufwendungsersatzansprüche aus verbotener Eigenmacht (§§ 858, 859, 823 Abs. 2 BGB) gegen den Fahrer sowie den Halter des gemeldeten Fahrzeugs unwiderruflich an SOS Abschlepp ab. SOS Abschlepp nimmt diese Abtretung an Erfüllung statt an.",
   },
   {
     title: "§ 2 Kostenfreiheit für berechtigte Auftraggeber (0,00 EUR)",
-    body: "Die Beauftragung, Umsetzung, Beweissicherung und rechtliche Durchsetzung sind für den berechtigten Auftraggeber vollständig kostenfrei (0,00 EUR – auch im Falle einer Leerfahrt). Das vollständige Durchsetzungs- und Ausfallrisiko trägt SoS Abschlepp.",
+    body: "Die Beauftragung, Umsetzung, Beweissicherung und rechtliche Durchsetzung sind für den berechtigten Auftraggeber vollständig kostenfrei (0,00 EUR – auch im Falle einer Leerfahrt). Das vollständige Durchsetzungs- und Ausfallrisiko trägt SOS Abschlepp.",
   },
   {
     title: "§ 3 Berechtigung, Beschilderung & Sofortausführung (§ 356 Abs. 4 BGB)",
@@ -34,7 +34,7 @@ const CONTRACT_CLAUSES: Array<{ title: string; body: string }> = [
   },
   {
     title: "§ 4 Schutzklausel & Haftung bei Falschmeldung (§ 5 AGB / § 263 StGB)",
-    body: "Bei unberechtigter, wahrheitswidriger oder manipulierter Meldung haftet der Auftraggeber unbeschränkt für sämtliche Abschlepp-, Leerfahrt-, Verwahr- und Rechtsverfolgungskosten und stellt SoS Abschlepp von Ansprüchen Dritter frei.",
+    body: "Bei unberechtigter, wahrheitswidriger oder manipulierter Meldung haftet der Auftraggeber unbeschränkt für sämtliche Abschlepp-, Leerfahrt-, Verwahr- und Rechtsverfolgungskosten und stellt SOS Abschlepp von Ansprüchen Dritter frei.",
   },
 ];
 
@@ -140,7 +140,7 @@ export function buildServerContractPdf(input: ServerContractPdfInput): Buffer {
   );
   doc.text(
     [
-      "SoS Abschlepp Berlin",
+      "SOS Abschlepp Berlin",
       "Herzbergstraße 84, 10365 Berlin",
       "24/7 Parkraum- & Abschleppservice",
       "Kostenrisiko Auftraggeber: 0,00 EUR",
@@ -256,7 +256,7 @@ export function buildServerContractPdf(input: ServerContractPdfInput): Buffer {
   doc.setFontSize(7.5);
   doc.setTextColor(100, 116, 139);
   doc.text(
-    "SoS Abschlepp Berlin • Herzbergstraße 84, 10365 Berlin • Elektronisch erstellte Vertragsausfertigung.",
+    "SOS Abschlepp Berlin • Herzbergstraße 84, 10365 Berlin • Elektronisch erstellte Vertragsausfertigung.",
     margin,
     pageHeight - 8
   );

@@ -68,7 +68,7 @@ export function isCloudRelayReady(): boolean {
 export function getYardDefaults() {
   return {
     yardName:
-      process.env.YARD_NAME || "SoS Abschlepp Verwahrhof Berlin-Lichtenberg",
+      process.env.YARD_NAME || "SOS Abschlepp Verwahrhof Berlin-Lichtenberg",
     yardAddress:
       process.env.YARD_ADDRESS || "Herzbergstraße 84, 10365 Berlin",
     yardPhone: process.env.YARD_PHONE || "+381641211193",
@@ -280,9 +280,9 @@ export async function handleCloudAuth(body: Record<string, unknown>) {
 
     await sendRelayEmail({
       toEmail: stored.email,
-      subject: `Konto aktiviert (${stored.accountId}) — SoS Abschlepp`,
-      html: `<div style="font-family:system-ui,sans-serif;max-width:600px;padding:24px;background:#0f172a;color:#f8fafc;border-radius:16px;"><h2 style="color:#f59e0b;margin-top:0;">Willkommen bei SoS Abschlepp!</h2><p>Ihr Konto <strong>${escapeHtml(stored.accountId)}</strong> wurde erfolgreich aktiviert.</p><p><strong>Registrierter Wohnort:</strong> ${escapeHtml(stored.streetAddress)} (${escapeHtml(stored.spotDescription)}, Berlin-${escapeHtml(stored.bezirk)})</p><p>Ab sofort können Sie Falschparker direkt per App melden.</p></div>`,
-      text: `Ihr SoS Abschlepp Konto (${stored.accountId}) ist aktiv. Wohnort: ${stored.streetAddress}.`,
+      subject: `Konto aktiviert (${stored.accountId}) — SOS Abschlepp`,
+      html: `<div style="font-family:system-ui,sans-serif;max-width:600px;padding:24px;background:#0f172a;color:#f8fafc;border-radius:16px;"><h2 style="color:#f59e0b;margin-top:0;">Willkommen bei SOS Abschlepp!</h2><p>Ihr Konto <strong>${escapeHtml(stored.accountId)}</strong> wurde erfolgreich aktiviert.</p><p><strong>Registrierter Wohnort:</strong> ${escapeHtml(stored.streetAddress)} (${escapeHtml(stored.spotDescription)}, Berlin-${escapeHtml(stored.bezirk)})</p><p>Ab sofort können Sie Falschparker direkt per App melden.</p></div>`,
+      text: `Ihr SOS Abschlepp Konto (${stored.accountId}) ist aktiv. Wohnort: ${stored.streetAddress}.`,
     }).catch(() => {});
 
     return { status: 201, data: { ok: true, account: publicProfile(stored) } };
@@ -347,9 +347,9 @@ export async function handleCloudAuth(body: Record<string, unknown>) {
     });
     await sendRelayEmail({
       toEmail: stored.email,
-      subject: `Reset-Code (${code}) — SoS Abschlepp`,
-      html: `<div style="font-family:system-ui,sans-serif;max-width:560px;padding:24px;background:#0f172a;color:#f8fafc;border-radius:16px;"><h2 style="color:#f59e0b;margin-top:0;">Passwort zurücksetzen — SoS Abschlepp</h2><p>Ihr Bestätigungscode lautet:</p><div style="font-size:28px;font-weight:800;letter-spacing:6px;font-family:monospace;color:#f59e0b;background:#1e293b;padding:14px 20px;border-radius:10px;display:inline-block;">${escapeHtml(code)}</div><p style="font-size:13px;color:#94a3b8;margin-top:14px;">Dieser Code ist 15 Minuten gültig.</p></div>`,
-      text: `Ihr SoS Abschlepp Reset-Code lautet: ${code} (15 Minuten gültig).`,
+      subject: `Reset-Code (${code}) — SOS Abschlepp`,
+      html: `<div style="font-family:system-ui,sans-serif;max-width:560px;padding:24px;background:#0f172a;color:#f8fafc;border-radius:16px;"><h2 style="color:#f59e0b;margin-top:0;">Passwort zurücksetzen — SOS Abschlepp</h2><p>Ihr Bestätigungscode lautet:</p><div style="font-size:28px;font-weight:800;letter-spacing:6px;font-family:monospace;color:#f59e0b;background:#1e293b;padding:14px 20px;border-radius:10px;display:inline-block;">${escapeHtml(code)}</div><p style="font-size:13px;color:#94a3b8;margin-top:14px;">Dieser Code ist 15 Minuten gültig.</p></div>`,
+      text: `Ihr SOS Abschlepp Reset-Code lautet: ${code} (15 Minuten gültig).`,
     });
     return {
       status: 200,
@@ -411,7 +411,7 @@ export async function handleCloudAuth(body: Record<string, unknown>) {
     await resets.delete(resetKey(email)).catch(() => {});
     await sendRelayEmail({
       toEmail: email,
-      subject: `Konto gelöscht (${stored.accountId}) — SoS Abschlepp`,
+      subject: `Konto gelöscht (${stored.accountId}) — SOS Abschlepp`,
       html: `<div style="font-family:system-ui,sans-serif;padding:24px;background:#0f172a;color:#f8fafc;border-radius:16px;"><h2 style="color:#f59e0b;">Konto gelöscht</h2><p>Ihr Konto <strong>${escapeHtml(stored.accountId)}</strong> wurde gemäß DSGVO vollständig entfernt.</p></div>`,
       text: `Ihr Konto ${stored.accountId} wurde vollständig gelöscht.`,
     }).catch(() => {});
@@ -581,7 +581,7 @@ export async function handleCloudCase(
 
   const ownerHtml = `
     <div style="font-family:system-ui,-apple-system,sans-serif;max-width:640px;margin:0 auto;padding:24px;background:#0f172a;color:#f8fafc;border-radius:16px;">
-      <div style="font-size:12px;font-weight:700;color:#f59e0b;text-transform:uppercase;letter-spacing:1px;">SoS Abschlepp • Neue Falschparker-Meldung</div>
+      <div style="font-size:12px;font-weight:700;color:#f59e0b;text-transform:uppercase;letter-spacing:1px;">SOS Abschlepp • Neue Falschparker-Meldung</div>
       <h1 style="margin:6px 0 4px;font-size:28px;font-family:monospace;">${escapeHtml(licensePlate)}</h1>
       <div style="color:#94a3b8;font-size:14px;margin-bottom:20px;">${escapeHtml(caseNumber)} • Eingang: ${escapeHtml(nowDe)}</div>
       <table style="width:100%;border-collapse:collapse;background:#1e293b;border-radius:12px;overflow:hidden;font-size:14px;">
@@ -627,7 +627,7 @@ export async function handleCloudCase(
   });
 
   const contractPdfAttachment: AttachmentItem = {
-    filename: `${caseNumber}-Abtretungsvertrag-SoS-Abschlepp.pdf`,
+    filename: `${caseNumber}-Abtretungsvertrag-SOS-Abschlepp.pdf`,
     content: contractPdfBuffer,
     contentType: "application/pdf",
   };
@@ -643,7 +643,7 @@ export async function handleCloudCase(
   if (body.sendCopyToReporter && reporterEmail) {
     const reporterHtml = `
       <div style="font-family:system-ui,-apple-system,sans-serif;max-width:600px;margin:0 auto;padding:24px;background:#0f172a;color:#f8fafc;border-radius:16px;">
-        <div style="font-size:12px;font-weight:700;color:#10b981;text-transform:uppercase;letter-spacing:1px;">SoS Abschlepp • Eingangsbestätigung</div>
+        <div style="font-size:12px;font-weight:700;color:#10b981;text-transform:uppercase;letter-spacing:1px;">SOS Abschlepp • Eingangsbestätigung</div>
         <h2 style="margin:10px 0 8px;color:#ffffff;">Vielen Dank für Ihre Meldung (${escapeHtml(caseNumber)})</h2>
         <p style="font-size:14px;line-height:1.6;color:#cbd5e1;margin:0 0 14px;">
           Sehr geehrte(r) ${escapeHtml(reporterName)},
@@ -655,15 +655,15 @@ export async function handleCloudCase(
           Im Anhang dieser E-Mail erhalten Sie Ihren rechtsverbindlich unterzeichneten <strong>Abtretungs- und Abschleppvertrag (§ 398 BGB)</strong> als PDF-Dokument für Ihre Unterlagen (0,00 € Kostenrisiko bei berechtigter Beauftragung).
         </p>
         <div style="padding-top:14px;border-top:1px solid #1e293b;font-size:12px;color:#94a3b8;">
-          SoS Abschlepp Berlin • 24/7 Parkraum-Management
+          SOS Abschlepp Berlin • 24/7 Parkraum-Management
         </div>
       </div>
     `;
     const sent = await sendRelayEmail({
       toEmail: reporterEmail,
-      subject: `Abtretungsvertrag & Bestätigung ${caseNumber} — SoS Abschlepp`,
+      subject: `Abtretungsvertrag & Bestätigung ${caseNumber} — SOS Abschlepp`,
       html: reporterHtml,
-      text: `Vielen Dank für Ihre Meldung ${caseNumber} (${licensePlate}). Ihren unterzeichneten § 398 BGB Abtretungsvertrag finden Sie im PDF-Anhang dieser E-Mail. — SoS Abschlepp Berlin`,
+      text: `Vielen Dank für Ihre Meldung ${caseNumber} (${licensePlate}). Ihren unterzeichneten § 398 BGB Abtretungsvertrag finden Sie im PDF-Anhang dieser E-Mail. — SOS Abschlepp Berlin`,
       attachments: [contractPdfAttachment],
     }).catch(() => false);
     if (sent) copyDeliveredVia = "smtp";

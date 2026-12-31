@@ -116,7 +116,7 @@ export function buildServerContractPdf(input: ServerContractPdfInput): Buffer {
   );
   doc.text(
     [
-      "SoS Abschlepp Berlin",
+      "SOS Abschlepp Berlin",
       "Herzbergstraße 84, 10365 Berlin",
       "24/7 Parkraum- & Abschleppservice",
       "Kostenrisiko Auftraggeber: 0,00 EUR",
@@ -232,7 +232,7 @@ export function buildServerContractPdf(input: ServerContractPdfInput): Buffer {
   doc.setFontSize(7.5);
   doc.setTextColor(100, 116, 139);
   doc.text(
-    "SoS Abschlepp Berlin • Herzbergstraße 84, 10365 Berlin • Elektronisch erstellte Vertragsausfertigung.",
+    "SOS Abschlepp Berlin • Herzbergstraße 84, 10365 Berlin • Elektronisch erstellte Vertragsausfertigung.",
     margin,
     pageHeight - 8
   );

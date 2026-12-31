@@ -152,7 +152,7 @@ object LocationAndPhotoHelper {
 
     /**
      * Scales JPEG, embeds EXIF GPS + capture timestamp via AndroidX ExifInterface,
-     * and returns a data:image/jpeg;base64,... string ready for SoS Abschlepp API.
+     * and returns a data:image/jpeg;base64,... string ready for SOS Abschlepp API.
      */
     fun stampAndEncodeJpegDataUrl(
         context: Context,

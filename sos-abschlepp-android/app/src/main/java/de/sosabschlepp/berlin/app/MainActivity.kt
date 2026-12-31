@@ -70,9 +70,9 @@ private fun SoSAbschleppRoot(state: AppState) {
                 title = {
                     Text(
                         text = if (state.selectedTab == 0) {
-                            state.t("SoS Abschlepp • Melden", "SoS Abschlepp • Report")
+                            state.t("SOS Abschlepp • Melden", "SOS Abschlepp • Report")
                         } else {
-                            state.t("SoS Abschlepp • Abgeschleppt?", "SoS Abschlepp • Towed?")
+                            state.t("SOS Abschlepp • Abgeschleppt?", "SOS Abschlepp • Towed?")
                         },
                         fontWeight = FontWeight.Bold
                     )

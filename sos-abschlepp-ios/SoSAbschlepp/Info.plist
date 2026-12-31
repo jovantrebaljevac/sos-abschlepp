@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>de</string>
 	<key>CFBundleDisplayName</key>
-	<string>SoS Abschlepp</string>
+	<string>SOS Abschlepp</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -28,7 +28,7 @@
 		<true/>
 	</dict>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>SoS Abschlepp verbindet sich im lokalen WLAN mit Ihrem MacBook-Testserver.</string>
+	<string>SOS Abschlepp verbindet sich im lokalen WLAN mit Ihrem MacBook-Testserver.</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Wir benötigen Zugriff auf die Kamera, um Beweisfotos von Falschparkern auf Ihrem Privatparkplatz aufzunehmen.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

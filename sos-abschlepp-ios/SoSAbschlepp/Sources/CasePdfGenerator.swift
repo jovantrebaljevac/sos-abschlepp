@@ -23,11 +23,11 @@ enum CasePdfGenerator {
     private static let clauses: [(String, String)] = [
         (
             "§ 1 Abtretung an Erfüllung statt (§ 398 BGB i. V. m. § 364 Abs. 1 BGB)",
-            "Der Auftraggeber tritt hiermit seine Schadensersatz- und Aufwendungsersatzansprüche aus verbotener Eigenmacht (§§ 858, 859, 823 Abs. 2 BGB) gegen den Fahrer und Halter des Fahrzeugs unwiderruflich an SoS Abschlepp ab. SoS Abschlepp nimmt diese Abtretung an Erfüllung statt an."
+            "Der Auftraggeber tritt hiermit seine Schadensersatz- und Aufwendungsersatzansprüche aus verbotener Eigenmacht (§§ 858, 859, 823 Abs. 2 BGB) gegen den Fahrer und Halter des Fahrzeugs unwiderruflich an SOS Abschlepp ab. SOS Abschlepp nimmt diese Abtretung an Erfüllung statt an."
         ),
         (
             "§ 2 Kostenfreiheit für berechtigte Auftraggeber (0,00 €)",
-            "Die Beauftragung, Umsetzung, Beweissicherung und rechtliche Durchsetzung sind für den berechtigten Auftraggeber vollständig kostenfrei (0,00 € – auch bei Leerfahrt). Das Durchsetzungs- und Ausfallrisiko trägt allein SoS Abschlepp."
+            "Die Beauftragung, Umsetzung, Beweissicherung und rechtliche Durchsetzung sind für den berechtigten Auftraggeber vollständig kostenfrei (0,00 € – auch bei Leerfahrt). Das Durchsetzungs- und Ausfallrisiko trägt allein SOS Abschlepp."
         ),
         (
             "§ 3 Berechtigung, Beschilderung & Sofortausführung (§ 356 Abs. 4 BGB)",
@@ -108,7 +108,7 @@ enum CasePdfGenerator {
             cg.addLine(to: CGPoint(x: pageRect.width - margin, y: pageRect.height - 32))
             cg.strokePath()
 
-            let footerText = "SoS Abschlepp Berlin • Herzbergstraße 84, 10365 Berlin • jovantrebaljevac@gmail.com • Elektronisch erstellt"
+            let footerText = "SOS Abschlepp Berlin • Herzbergstraße 84, 10365 Berlin • jovantrebaljevac@gmail.com • Elektronisch erstellt"
             (footerText as NSString).draw(
                 in: CGRect(x: margin, y: pageRect.height - 25, width: contentW - 60, height: 14),
                 withAttributes: [.font: UIFont.systemFont(ofSize: 7.5), .foregroundColor: slateMuted]
@@ -159,7 +159,7 @@ enum CasePdfGenerator {
                 in: CGRect(x: rightRect.minX + 10, y: rightRect.minY + 8, width: colW - 20, height: 14),
                 withAttributes: [.font: UIFont.boldSystemFont(ofSize: 8), .foregroundColor: slateMuted]
             )
-            ("SoS Abschlepp Berlin\nHerzbergstraße 84, 10365 Berlin\n24/7 Notruf: +381 64 121 1193\njovantrebaljevac@gmail.com" as NSString).draw(
+            ("SOS Abschlepp Berlin\nHerzbergstraße 84, 10365 Berlin\n24/7 Notruf: +381 64 121 1193\njovantrebaljevac@gmail.com" as NSString).draw(
                 in: CGRect(x: rightRect.minX + 10, y: rightRect.minY + 23, width: colW - 20, height: 54),
                 withAttributes: [.font: UIFont.systemFont(ofSize: 8.8), .foregroundColor: slateDark]
             )

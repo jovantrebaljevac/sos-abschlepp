@@ -73,7 +73,7 @@ export default function AbgeschlepptPage() {
 
   const [info, setInfo] = useState<DriverLookupResult>({
     found: false,
-    yardName: "SoS Abschlepp Verwahrhof Berlin-Lichtenberg",
+    yardName: "SOS Abschlepp Verwahrhof Berlin-Lichtenberg",
     yardAddress: "Herzbergstraße 84, 10365 Berlin",
     yardPhone: "+381641211193",
     yardHours: "Mo–So 00:00–24:00 (24/7 nach Anruf)",
@@ -233,13 +233,13 @@ export default function AbgeschlepptPage() {
 
   return (
     <div className="mx-auto max-w-4xl px-4 py-10 sm:px-6 space-y-8">
-      {/* Interactive Freischalten Card — Parknotruf style in SoS Abschlepp colors */}
+      {/* Interactive Freischalten Card — Parknotruf style in SOS Abschlepp colors */}
       <div className="mx-auto max-w-xl overflow-hidden rounded-3xl border border-amber-500/35 bg-slate-900/90 shadow-2xl shadow-amber-500/10">
         {/* Top Brand Bar */}
         <div className="flex items-center justify-between bg-gradient-to-r from-amber-500 via-amber-400 to-amber-500 px-6 py-4 text-slate-950">
           <div>
             <div className="text-[10px] font-black uppercase tracking-widest opacity-80">
-              SoS Abschlepp • Berlin 24/7
+              SOS Abschlepp • Berlin 24/7
             </div>
             <h1 className="text-xl font-extrabold sm:text-2xl">
               {t("Freischalten & Status abfragen", "Vehicle Release & Status Lookup")}

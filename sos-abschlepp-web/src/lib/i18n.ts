@@ -41,7 +41,7 @@ export const copy = {
       { value: "100 %", label: "Eigene LKW-Flotte & Verwahrhof in Berlin" },
       { value: "DSGVO", label: "Server & Beweisarchiv in Frankfurt (EU)" },
     ],
-    howItWorksTitle: "So funktioniert SoS Abschlepp",
+    howItWorksTitle: "So funktioniert SOS Abschlepp",
     steps: [
       {
         title: "1. Beweisfotos aufnehmen",
@@ -86,7 +86,7 @@ export const copy = {
       { value: "100%", label: "Own tow trucks & impound yard in Berlin" },
       { value: "GDPR", label: "Servers & evidence archive in Germany (EU)" },
     ],
-    howItWorksTitle: "How SoS Abschlepp Works",
+    howItWorksTitle: "How SOS Abschlepp Works",
     steps: [
       {
         title: "1. Take evidence photos",

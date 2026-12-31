@@ -46,8 +46,8 @@ export default function WiderrufsrechtPage() {
           </h2>
           <p className="mt-2">
             {t(
-              "Bei der Meldung eines Falschparkers handelt es sich um einen eilbedürftigen Soforteinsatz. Mit Absenden der Meldung verlangen Sie ausdrücklich, dass SoS Abschlepp sofort — also noch vor Ablauf der 14-tägigen Widerrufsfrist — mit der Ausführung der Dienstleistung (Disposition, Anfahrt und Umsetzung des Fahrzeugs) beginnt. Ihr Widerrufsrecht erlischt gemäß § 356 Abs. 4 Nr. 1 BGB vorzeitig, sobald die Dienstleistung vollständig erbracht wurde (Eintreffen vor Ort bzw. erfolgte Umsetzung), nachdem Sie zuvor ausdrücklich zugestimmt und Ihre Kenntnis vom Erlöschen bestätigt haben.",
-              "Reporting an unauthorized vehicle requires immediate emergency dispatch. By submitting a report, you expressly request that SoS Abschlepp begin executing the service immediately — prior to expiry of the 14-day withdrawal period. Under § 356(4) No. 1 BGB, your right of withdrawal expires early once the service has been fully performed, subject to your prior express consent and acknowledgement."
+              "Bei der Meldung eines Falschparkers handelt es sich um einen eilbedürftigen Soforteinsatz. Mit Absenden der Meldung verlangen Sie ausdrücklich, dass SOS Abschlepp sofort — also noch vor Ablauf der 14-tägigen Widerrufsfrist — mit der Ausführung der Dienstleistung (Disposition, Anfahrt und Umsetzung des Fahrzeugs) beginnt. Ihr Widerrufsrecht erlischt gemäß § 356 Abs. 4 Nr. 1 BGB vorzeitig, sobald die Dienstleistung vollständig erbracht wurde (Eintreffen vor Ort bzw. erfolgte Umsetzung), nachdem Sie zuvor ausdrücklich zugestimmt und Ihre Kenntnis vom Erlöschen bestätigt haben.",
+              "Reporting an unauthorized vehicle requires immediate emergency dispatch. By submitting a report, you expressly request that SOS Abschlepp begin executing the service immediately — prior to expiry of the 14-day withdrawal period. Under § 356(4) No. 1 BGB, your right of withdrawal expires early once the service has been fully performed, subject to your prior express consent and acknowledgement."
             )}
           </p>
         </section>
@@ -62,7 +62,7 @@ export default function WiderrufsrechtPage() {
               "(If you wish to withdraw before service execution, complete and return this form by email.)"
             )}
             <br />
-            {t("An:", "To:")} SoS Abschlepp, Herzbergstraße 84, 10365 Berlin •{" "}
+            {t("An:", "To:")} SOS Abschlepp, Herzbergstraße 84, 10365 Berlin •{" "}
             {t("E-Mail:", "Email:")} jovantrebaljevac@gmail.com
             <br />
             {t(

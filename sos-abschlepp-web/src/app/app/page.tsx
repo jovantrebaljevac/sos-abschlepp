@@ -873,7 +873,7 @@ export default function MelderWizardPage() {
 
             <div className="overflow-hidden rounded-xl border border-slate-800 bg-slate-950">
               <iframe
-                title="SoS Abschlepp Standortkarte"
+                title="SOS Abschlepp Standortkarte"
                 src={osmEmbedUrl}
                 className="h-40 w-full border-0"
                 loading="lazy"
@@ -1336,8 +1336,8 @@ export default function MelderWizardPage() {
                 {t("Datenschutz", "Privacy")}
               </Link>{" "}
               {t(
-                "und trete den Anspruch (§ 398 BGB) an Erfüllung statt an SoS Abschlepp ab.",
-                "and assign the claim (§ 398 BGB) in lieu of performance to SoS Abschlepp."
+                "und trete den Anspruch (§ 398 BGB) an Erfüllung statt an SOS Abschlepp ab.",
+                "and assign the claim (§ 398 BGB) in lieu of performance to SOS Abschlepp."
               )}
             </span>
           </label>

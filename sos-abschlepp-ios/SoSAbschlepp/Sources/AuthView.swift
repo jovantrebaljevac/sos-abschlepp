@@ -112,8 +112,8 @@ struct AuthView: View {
         Image("SoSLogo")
             .resizable()
             .scaledToFit()
-            .frame(maxWidth: .infinity, maxHeight: 102)
-            .padding(.vertical, 6)
+            .frame(maxWidth: .infinity, maxHeight: 132)
+            .padding(.vertical, 8)
             .background(Color.black)
             .clipShape(RoundedRectangle(cornerRadius: 14))
             .overlay(

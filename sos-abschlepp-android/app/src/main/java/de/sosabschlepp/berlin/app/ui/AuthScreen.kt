@@ -232,7 +232,7 @@ fun AuthScreen(state: AppState) {
                         contentScale = ContentScale.Fit,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(98.dp)
+                            .height(128.dp)
                     )
                 }
             }

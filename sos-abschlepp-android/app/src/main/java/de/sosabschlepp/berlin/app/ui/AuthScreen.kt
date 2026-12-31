@@ -25,7 +25,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Description
-import androidx.compose.material.icons.filled.LocalShipping
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -239,7 +238,7 @@ fun AuthScreen(state: AppState) {
             val taglineAndBarBlock: @Composable () -> Unit = {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(if (mode == AuthMode.LOGIN) 20.dp else 10.dp)
                 ) {
                     Box(
                         modifier = Modifier.fillMaxWidth(),
@@ -267,19 +266,13 @@ fun AuthScreen(state: AppState) {
                             .background(AmberAccent)
                             .padding(horizontal = 16.dp, vertical = 11.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        horizontalArrangement = Arrangement.Start
                     ) {
                         Text(
                             text = barTitle,
                             color = Color.Black,
                             fontSize = 18.sp,
                             fontWeight = FontWeight.ExtraBold
-                        )
-                        Icon(
-                            imageVector = Icons.Filled.LocalShipping,
-                            contentDescription = null,
-                            tint = Color.Black.copy(alpha = 0.78f),
-                            modifier = Modifier.size(22.dp)
                         )
                     }
                 }

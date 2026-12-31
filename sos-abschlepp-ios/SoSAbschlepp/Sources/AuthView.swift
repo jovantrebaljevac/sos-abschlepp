@@ -123,7 +123,7 @@ struct AuthView: View {
     }
 
     private var taglineAndBar: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: mode == .login ? 24 : 10) {
             Text(
                 state.t(
                     "Falschparker kostenlos abschleppen lassen",
@@ -135,18 +135,14 @@ struct AuthView: View {
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity)
 
-            HStack {
-                Text(bannerTitle)
-                    .font(.headline.weight(.heavy))
-                    .foregroundStyle(.black)
-                Spacer()
-                Image(systemName: "car.side.fill")
-                    .foregroundStyle(.black.opacity(0.75))
-            }
-            .padding(.horizontal, 16)
-            .padding(.vertical, 11)
-            .background(Color.amberAccent)
-            .clipShape(RoundedRectangle(cornerRadius: 12))
+            Text(bannerTitle)
+                .font(.headline.weight(.heavy))
+                .foregroundStyle(.black)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 11)
+                .background(Color.amberAccent)
+                .clipShape(RoundedRectangle(cornerRadius: 12))
         }
     }
 

@@ -293,7 +293,7 @@ fun SettingsDialog(
                         )
                     }
                     Text(
-                        text = "SOS Abschlepp App • v1.3.2",
+                        text = "SOS Abschlepp App • v1.3.5",
                         color = TextMuted,
                         fontSize = 11.sp
                     )

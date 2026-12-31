@@ -36,19 +36,26 @@ struct AuthView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    headerBanner
+            GeometryReader { geo in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 16) {
+                        if mode == .login {
+                            Spacer(minLength: 8)
+                        }
 
-                    if mode == .login {
-                        loginSection
-                    } else {
-                        registerSection
+                        headerBanner
+
+                        if mode == .login {
+                            loginSection
+                            Spacer(minLength: 8)
+                        } else {
+                            registerSection
+                        }
                     }
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 12)
+                    .frame(maxWidth: .infinity, minHeight: geo.size.height)
                 }
-                .padding(.horizontal, 20)
-                .padding(.top, 8)
-                .padding(.bottom, 24)
             }
             .background(Color(red: 0.024, green: 0.035, blue: 0.075).ignoresSafeArea())
             .safeAreaInset(edge: .bottom) {

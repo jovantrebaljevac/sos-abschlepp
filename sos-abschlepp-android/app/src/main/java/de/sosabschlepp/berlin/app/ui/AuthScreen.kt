@@ -6,12 +6,14 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -206,15 +208,25 @@ fun AuthScreen(state: AppState) {
             }
         }
     ) { padding ->
-        Column(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
                 .imePadding()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
+            val minViewportHeight = maxHeight
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .heightIn(min = minViewportHeight)
+                    .padding(horizontal = 20.dp, vertical = 12.dp),
+                verticalArrangement = if (mode == AuthMode.LOGIN) {
+                    Arrangement.spacedBy(16.dp, Alignment.CenterVertically)
+                } else {
+                    Arrangement.spacedBy(16.dp)
+                }
+            ) {
             // Centered Brand Logo + Tagline
             Box(
                 modifier = Modifier
@@ -802,6 +814,7 @@ fun AuthScreen(state: AppState) {
                         )
                     }
                 }
+            }
             }
         }
     }

@@ -103,7 +103,7 @@ struct SettingsSheet: View {
                         }
                     }
 
-                    Text("SOS Abschlepp App • v1.3.1")
+                    Text("SOS Abschlepp App • v1.3.5")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }

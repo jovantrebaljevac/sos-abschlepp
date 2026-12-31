@@ -238,7 +238,7 @@ fun AuthScreen(state: AppState) {
             val taglineAndBarBlock: @Composable () -> Unit = {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(if (mode == AuthMode.LOGIN) 20.dp else 10.dp)
+                    verticalArrangement = Arrangement.spacedBy(if (mode == AuthMode.LOGIN) 36.dp else 10.dp)
                 ) {
                     Box(
                         modifier = Modifier.fillMaxWidth(),

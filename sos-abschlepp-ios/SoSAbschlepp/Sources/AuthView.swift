@@ -123,7 +123,7 @@ struct AuthView: View {
     }
 
     private var taglineAndBar: some View {
-        VStack(spacing: mode == .login ? 24 : 10) {
+        VStack(spacing: mode == .login ? 32 : 10) {
             Text(
                 state.t(
                     "Falschparker kostenlos abschleppen lassen",
